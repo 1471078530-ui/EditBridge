@@ -1,0 +1,285 @@
+# EditBridge 使用说明
+
+版本 0.1.0 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖
+
+EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只监听本机回环地址**的 HTTP 服务，
+任何 AI 只要把代码交过来，文件就真实写进你的项目，CLion 立刻刷新项目树并在编辑器里打开——
+你能直接看、直接改、直接编译，不用在聊天窗口和 IDE 之间来回复制代码。
+
+---
+
+## 一、安装
+
+### 从 zip 安装
+
+1. CLion → `Settings`（⌘,）→ `Plugins`
+2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
+3. 选 `editbridge-plugin-0.1.0.zip`
+4. 重启 CLion
+
+安装目录：
+
+```
+~/Library/Application Support/JetBrains/CLion2026.2/plugins/editbridge
+```
+
+### 确认装好了
+
+重启后右侧边栏出现 **EditBridge** 工具窗口，点开，顶部状态行显示：
+
+```
+运行中  http://127.0.0.1:7788  ·  你的项目名
+```
+
+也可以在终端验证：
+
+```bash
+curl http://127.0.0.1:7788/ping
+# {"ok":true,"name":"EditBridge","version":"0.1.0","port":7788,"projects":["你的项目名"]}
+```
+
+服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。
+
+---
+
+## 二、面板长什么样
+
+从上到下四块：
+
+| 区域 | 内容 |
+|---|---|
+| 状态行 | 运行状态、接口地址、当前项目、免问剩余时间 |
+| 粘贴区 | 粘 AI 回复的地方；右上角实时显示「识别到 N 个文件」 |
+| 本次写入 | 刚写完的文件清单，绿色 ✔ / 红色 ✘，**点一行直接跳到编辑器打开** |
+| 日志 | 带时间戳的完整记录，外部 AI 走接口写入也会出现在这里 |
+
+底部五个按钮：
+
+| 按钮 | 作用 |
+|---|---|
+| 从剪贴板写入 | 一步到位：读剪贴板 → 解析 → 写入，省掉粘贴和点按钮 |
+| 解析并写入项目 | 写入粘贴区里的内容 |
+| 复制提示词 | 复制一段给 AI 的开头说明，让它按格式输出 |
+| 复制接口用法 | 复制一段能让 AI 直接调接口的说明（不用复制粘贴） |
+| 清空 | 清空粘贴区、结果区、日志 |
+
+顶部右侧三个按钮：`取消免问`（只在免问窗口生效时出现）、`启动/重启`、`接口文档`。
+
+---
+
+## 三、三种用法
+
+### 用法 A：粘贴（最通用，豆包、ChatGPT 网页版都能用）
+
+1. 点「复制提示词」，粘到对话框最前面发给 AI
+2. AI 按这个格式回你：
+
+```
+<<<FILE: src/main.cpp>>>
+#include <iostream>
+int main() { return 0; }
+<<<END>>>
+```
+
+3. 整段回复贴进粘贴区（或直接点「从剪贴板写入」）
+4. 点「解析并写入项目」，文件落盘并在编辑器打开
+
+也认 Markdown 代码块带路径的写法：
+
+````
+```cpp path=src/main.cpp
+#include <iostream>
+```
+````
+
+两种写法可以混用，一次贴多个文件就会一次写多个。
+如果整段内容里一个标记都没有，会按粘贴区右上角「没识别到标记就写到」的文件名整体写入。
+
+### 用法 B：让 AI 直接调接口（不复制代码）
+
+点「复制接口用法」，把那段文字发给有网络能力的 AI / Agent。它会自己：
+
+```bash
+# 先看上下文：当前文件、你选中的代码、最近改动、目录树
+curl http://127.0.0.1:7788/context
+
+# 新建文件
+curl -X POST http://127.0.0.1:7788/write \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"src/new.cpp","content":"...\n"}'
+
+# 改已有文件里的某一段（只换 old 那一段，其余字节不动）
+curl -X POST http://127.0.0.1:7788/edit \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"src/main.cpp","old":"原来的那几行","new":"改后的那几行"}'
+```
+
+这条路子完全不经过对话框复制，AI 改完你立刻能在编辑器里看到。
+
+### 用法 C：写脚本批量生成
+
+自己写 shell / Python 也可以，接口就是普通 HTTP + JSON，没有鉴权负担（除非开了令牌）。
+
+---
+
+## 四、接口总表
+
+所有接口只监听 `127.0.0.1`，外部网络访问不到。返回统一是 JSON，成功带 `"ok":true`，失败带 `"ok":false` + `"error"`，部分还带 `"hint"` 告诉 AI 该怎么改。
+
+| 方法 | 路径 | 参数 | 说明 |
+|---|---|---|---|
+| GET | `/` | — | 内置接口说明页（浏览器打开即可） |
+| GET | `/ping` | — | 健康检查，返回版本、端口、已打开项目 |
+| GET | `/projects` | — | 已打开的项目名列表 |
+| GET | `/context` | `?tree=0` 省掉目录树 | **上下文一把抓**：当前打开的文件、选中代码（含起止行）、光标行、最近改过的 8 个文件、两级目录树 |
+| GET | `/tree` | `?path=&depth=` | 目录树。遇到 `.git`、`.idea`、`build`、`out`、`target`、`node_modules`、`cmake-build-*` 整枝跳过 |
+| GET | `/read` | `?path=` | 读整个文件 |
+| GET | `/lines` | `?path=&from=&to=` | 读指定行范围，每行带行号，方便精确改 |
+| POST | `/write` | `{path, content, open?, project?, mode?}` | **只能新建文件**。已有文件返回 409 |
+| POST | `/edit` | `{path, old, new, all?, project?}` | **改已有文件的正路**。精确替换某一段 |
+| POST | `/append` | `{path, content, project?}` | 在文件末尾追加 |
+| POST | `/mkdir` | `{path, project?}` | 建目录（含多级） |
+| POST | `/open` | `{path, project?}` | 在编辑器里打开某个文件 |
+
+多项目同时开着时，加 `"project": "项目名"` 指定目标；不加就用第一个打开的项目。
+
+### `/write` 的三种情况
+
+| 情况 | 结果 |
+|---|---|
+| 文件不存在 | 弹窗问你是否创建，你同意才写 |
+| 文件已存在 | **409**，拒绝整篇重写 |
+| `"mode":"append"` | 走追加，保留原内容，返回 `"mode":"append"` |
+
+### `/edit` 的三种情况
+
+| 情况 | 结果 |
+|---|---|
+| `old` 唯一匹配 | 替换 1 处，返回 `"replaced":1` |
+| `old` 找不到 | **409**，提示先 `GET /read` 核对空格和缩进 |
+| `old` 匹配多处 | **409**，要求把 `old` 写长一点带上上下文，或传 `"all":true` 全部替换 |
+
+状态码含义：`200` 成功、`400` 没有打开的项目、`401` 令牌不对、`409` 被规则拒绝、`500` 其它错误。
+
+---
+
+## 五、硬规则（写在插件里，不靠 AI 自觉）
+
+这几条不是提示词劝告，是代码里的判断，任何模型都绕不过去：
+
+1. **新文件必须你点头。** 没确认就一个字节都不写。弹窗异常、IDE 关项目、线程出错——一律按「拒绝」处理。
+2. **已有文件不许整篇重写。** `/write` 直接 409。要加代码用 `/append`，要改某段用 `/edit`（精确匹配那一段，其余字节不动）。
+3. **只写你明确要求的文件。** 给 AI 的提示词里写死了：不许自作主张加 build 脚本、配置、README、demo。
+4. **不许写项目目录外。** 相对路径解析后必须落在项目根目录内，越界直接拒绝；要放开得手动开设置开关。
+
+### 弹窗长什么样
+
+苹果风卡片：标题「允许 AI 新建文件？」→ 一句话说明 → 文件卡片（等宽字体路径 + 类型图标 + 悬停看全路径）→ 安全提示 → 按钮行。
+
+- 左「允许创建」灰色次要，右「不要创建」蓝色主按钮
+- `Esc` / `Enter` 一律当作「不要创建」
+- 左下角小字「10 分钟内不再询问」：点了才生效，只对**当前项目**、只对 **10 分钟**，到期自动恢复询问；面板状态行会显示剩余时间，顶部也有「取消免问」可以随时收回
+
+弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过程顺滑不掉帧。
+
+### 逐字展开动画
+
+新文件写入后，编辑器里会以字幕式的逐字展开效果出现：约 2.8 秒写完，起手慢、中间快、收尾轻，上方有毛玻璃进度卡片。
+
+- 只对**新文件**生效；`/edit` 改已有文件是立刻显示，不放动画
+- 超过 20000 字符或 600 行的文件自动跳过动画，直接显示
+- 可以在设置里整个关掉
+
+---
+
+## 六、设置
+
+`Settings → Tools → EditBridge`：
+
+| 设置项 | 默认 | 说明 |
+|---|---|---|
+| 监听端口 | 7788 | 被占用自动往后找 10 个 |
+| 写入后自动打开文件 | 开 | 关掉就只写不打开 |
+| 逐字展开动画 | 开 | 关掉就一次性显示 |
+| 新建文件要弹窗确认 | 开 | 强烈建议保持开启 |
+| 允许在面板里整文件覆盖已有文件 | 关 | 只影响面板手动操作，**接口永远禁止覆盖** |
+| 要求携带访问令牌 | 关 | 开启后请求要带 `X-EditBridge-Token` 头或 `?token=` |
+| 允许写入项目目录以外的路径 | 关 | 开启后可以用绝对路径写到任意位置，慎用 |
+
+设置存在 `~/Library/Application Support/JetBrains/CLion2026.2/options/editbridge.xml`。
+
+---
+
+## 七、出问题怎么查
+
+| 现象 | 排查 |
+|---|---|
+| 面板显示「服务未运行」 | 点「启动/重启」；看端口是否被别的程序占了 |
+| `curl` 连不上 | 确认 CLion 开着项目；`lsof -i :7788` 看谁在监听 |
+| 写入报 409 | 这是规则拦截：新建用 `/write`，改已有用 `/edit`，追加用 `/append` |
+| 文件写了但项目树没刷新 | `File → Reload All from Disk`，或等一秒（VFS 刷新是异步的） |
+| 弹窗没出现但文件也没写 | 看日志里是否有「用户拒绝创建」——弹窗异常会按拒绝处理 |
+| 想看详细日志 | `~/Library/Logs/JetBrains/CLion2026.2/idea.log`，搜 `dev.editbridge` |
+
+---
+
+## 八、卸载
+
+```bash
+rm -rf ~/Library/Application\ Support/JetBrains/CLion2026.2/plugins/editbridge
+```
+
+然后重启 CLion。设置文件可以一起删：
+
+```bash
+rm -f ~/Library/Application\ Support/JetBrains/CLion2026.2/options/editbridge.xml
+```
+
+---
+
+## 九、自己改代码
+
+源码在 `src/dev/editbridge/`，一共 13 个 Java 文件。改完在源码根目录执行：
+
+```bash
+./build.sh
+```
+
+它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.0.zip`。
+
+编译好想立刻生效，可以手动覆盖插件目录再重启 CLion：
+
+```bash
+cp -r dist/editbridge ~/Library/Application\ Support/JetBrains/CLion2026.2/plugins/editbridge
+```
+
+### 源码结构
+
+| 文件 | 作用 |
+|---|---|
+| `EditBridgeStartup.java` | 项目打开时后台拉起服务（实现 `ProjectActivity`） |
+| `EditBridgeServer.java` | HTTP 服务与全部路由，只绑回环地址，4 线程池 |
+| `EditBridgeContext.java` | 组装 `/context`：当前文件、选区、最近改动、行读取、打开文件 |
+| `EditBridgeFileOps.java` | 真正动文件：路径解析、写入、追加、片段替换、目录树、逐字动画 |
+| `EditBridgeGuard.java` | 新建文件闸门 + 10 分钟免问窗口 |
+| `EditBridgeConfirmDialog.java` | 苹果风确认弹窗（无边框、圆角裁切、升起动效） |
+| `EditBridgeOverlay.java` | 编辑器中央的毛玻璃进度卡片 |
+| `EditBridgeParser.java` | 解析两种文件块格式 + 生成给 AI 的提示词 |
+| `EditBridgePanel.java` | 工具窗口面板 |
+| `EditBridgeToolWindowFactory.java` | 把面板挂到 IDE 右侧 |
+| `EditBridgeSettings.java` / `EditBridgeSettingsPage.java` | 配置持久化与设置页 |
+| `MiniJson.java` | 自带的迷你 JSON 解析器，零依赖 |
+
+### 改的地方在哪
+
+| 想改什么 | 看哪个文件 |
+|---|---|
+| 弹窗外观、动画时长 | `EditBridgeConfirmDialog.java`（`RISE_MS`、`SETTLE_MS`） |
+| 逐字动画速度 | `EditBridgeFileOps.java` 的 `typeOut()`（`durationMs`） |
+| 「不能重写」的判断 | `EditBridgeFileOps.write()` 的 `overwrite` 参数 + `EditBridgeServer` 的 409 |
+| 给 AI 的规则 | `EditBridgeParser.aiPrompt()`（现在 8 条） |
+| 免问窗口时长 | `EditBridgeGuard.java` 的 `TRUST_MS` |
+| 新增接口 | `EditBridgeServer.java` 的 `RootHandler.handle()` |
+
+想了解这些设计为什么这么做（包括卡顿、透明窗口、投影这些平台坑怎么解决的），看同目录的 `更新日志.md`。
