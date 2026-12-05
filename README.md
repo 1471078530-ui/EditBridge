@@ -12,7 +12,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ### 从 zip 安装
 
-1. CLion → `Settings`（⌘,）→ `Plugins`
+1. CLion → `Settings`（macOS 快捷键 ⌘,；Windows / Linux 是 `Ctrl+Alt+S`）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
 3. 选 `editbridge-plugin-0.1.1.zip`
 4. 重启 CLion
@@ -129,6 +129,8 @@ curl -X POST http://127.0.0.1:7788/edit \
 
 这条路子完全不经过对话框复制，AI 改完你立刻能在编辑器里看到。
 
+提示词里的地址是实时读出来的——端口被占用自动后移之后，复制出去的地址也会跟着变，不会给 AI 一个死地址。
+
 ### 用法 C：写脚本批量生成
 
 自己写 shell / Python 也可以，接口就是普通 HTTP + JSON，没有鉴权负担（除非开了令牌）。
@@ -187,13 +189,18 @@ curl -X POST http://127.0.0.1:7788/edit \
 
 ### 弹窗长什么样
 
-苹果风卡片：标题「允许 AI 新建文件？」→ 一句话说明 → 文件卡片（等宽字体路径 + 类型图标 + 悬停看全路径）→ 安全提示 → 按钮行。
+**从 0.1.1 起弹窗文案是英文**（面板和日志仍是中文），免得非中文用户分不清哪个按钮是拒绝。
 
-- 左「允许创建」灰色次要，右「不要创建」蓝色主按钮
-- `Esc` / `Enter` 一律当作「不要创建」
-- 左下角小字「10 分钟内不再询问」：点了才生效，只对**当前项目**、只对 **10 分钟**，到期自动恢复询问；面板状态行会显示剩余时间，顶部也有「取消免问」可以随时收回
+- macOS：自绘的苹果风卡片——标题 `Allow AI to create new files?` → 一句副标题 → 文件卡片（等宽路径 + 类型图标 + 悬停看全路径）→ 按钮行
+- Windows / Linux：默认用 IDE 原生确认框，外观跟着系统走
 
-弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过程顺滑不掉帧。
+卡片上的布局：
+
+- 左 `Allow` 灰色次要，右 `Don't create` 蓝色主按钮
+- `Esc` / `Enter` 一律当作 `Don't create`
+- 左下角小字 `Don't ask again for 10 min`：点了才生效，只对**当前项目**、只对 **10 分钟**，到期自动恢复询问；面板状态行会显示剩余时间，顶部也有「取消免问」可以随时收回
+
+macOS 上弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过程顺滑不掉帧。
 
 ### 逐字展开动画
 
@@ -218,8 +225,13 @@ curl -X POST http://127.0.0.1:7788/edit \
 | 允许在面板里整文件覆盖已有文件 | 关 | 只影响面板手动操作，**接口永远禁止覆盖** |
 | 要求携带访问令牌 | 关 | 开启后请求要带 `X-EditBridge-Token` 头或 `?token=` |
 | 允许写入项目目录以外的路径 | 关 | 开启后可以用绝对路径写到任意位置，慎用 |
+| 用系统原生确认框 | macOS 关、其它开 | 关掉就用自绘卡片；Windows / Linux 上建议保持开启 |
 
-设置存在 `~/Library/Application Support/JetBrains/CLion2026.2/options/editbridge.xml`。
+设置文件位置：
+
+- macOS：`~/Library/Application Support/JetBrains/CLion2026.2/options/editbridge.xml`
+- Windows：`%APPDATA%\JetBrains\CLion2026.2\options\editbridge.xml`
+- Linux：`~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml`
 
 ---
 
@@ -228,25 +240,37 @@ curl -X POST http://127.0.0.1:7788/edit \
 | 现象 | 排查 |
 |---|---|
 | 面板显示「服务未运行」 | 点「启动/重启」；看端口是否被别的程序占了 |
-| `curl` 连不上 | 确认 CLion 开着项目；`lsof -i :7788` 看谁在监听 |
+| `curl` 连不上 | 确认 CLion 开着项目；macOS 用 `lsof -i :7788`，Windows 用 `netstat -ano | findstr :7788` 看谁在监听 |
 | 写入报 409 | 这是规则拦截：新建用 `/write`，改已有用 `/edit`，追加用 `/append` |
 | 文件写了但项目树没刷新 | `File → Reload All from Disk`，或等一秒（VFS 刷新是异步的） |
 | 弹窗没出现但文件也没写 | 看日志里是否有「用户拒绝创建」——弹窗异常会按拒绝处理 |
-| 想看详细日志 | `~/Library/Logs/JetBrains/CLion2026.2/idea.log`，搜 `dev.editbridge` |
+| 想看详细日志 | macOS：`~/Library/Logs/JetBrains/CLion2026.2/idea.log`；Windows：`%LOCALAPPDATA%\JetBrains\CLion2026.2\log\idea.log`。搜 `dev.editbridge` |
 
 ---
 
 ## 八、卸载
 
+最稳的办法是在 `Settings → Plugins` 里点插件旁边的齿轮选 `Uninstall`，然后重启。手动删也可以：
+
 ```bash
+# macOS
 rm -rf ~/Library/Application\ Support/JetBrains/CLion2026.2/plugins/editbridge
+rm -f  ~/Library/Application\ Support/JetBrains/CLion2026.2/options/editbridge.xml
 ```
 
-然后重启 CLion。设置文件可以一起删：
+```bat
+:: Windows（资源管理器地址栏里粘贴也行）
+rmdir /s /q "%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge"
+del "%APPDATA%\JetBrains\CLion2026.2\options\editbridge.xml"
+```
 
 ```bash
-rm -f ~/Library/Application\ Support/JetBrains/CLion2026.2/options/editbridge.xml
+# Linux
+rm -rf ~/.local/share/JetBrains/CLion2026.2/plugins/editbridge
+rm -f  ~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml
 ```
+
+删完重启 CLion。
 
 ---
 
@@ -259,13 +283,20 @@ rm -f ~/Library/Application\ Support/JetBrains/CLion2026.2/options/editbridge.xm
 ```
 
 它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
-不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.0.zip`。
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.1.zip`。
+
+`build.sh` 是 bash 脚本，写死了 macOS 下的 CLion 路径。**Windows 上用 Git Bash 或 WSL 跑，得先把脚本里
+`/Applications/CLion*.app` 那几行改成 `C:/Program Files/JetBrains/CLion 2026.2` 这类路径**；如果你不打算改代码，
+直接用 Release 里那个 zip 就行，不需要编译。
 
 编译好想立刻生效，可以手动覆盖插件目录再重启 CLion：
 
 ```bash
+# macOS
 cp -r dist/editbridge ~/Library/Application\ Support/JetBrains/CLion2026.2/plugins/editbridge
 ```
+
+Windows 对应位置是 `%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`。
 
 ### 源码结构
 
