@@ -398,7 +398,7 @@ public final class EditBridgeConfirmDialog extends JDialog {
         texts.add(title);
         texts.add(Box.createVerticalStrut(JBUI.scale(6)));
 
-        JLabel subtitle = new JLabel("These files don't exist yet. They will be written and opened right away.");
+        JLabel subtitle = new JLabel("They don't exist yet \u2014 created and opened right away.");
         subtitle.setFont(subtitle.getFont().deriveFont(Font.PLAIN, JBUI.scale(12f)));
         subtitle.setForeground(soft(190));
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
