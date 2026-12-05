@@ -1,0 +1,125 @@
+# EditBridge Changelog
+
+Current version: 0.1.0
+Date: 2026-12-05
+
+---
+
+## Renamed to EditBridge
+
+**Why**: the original name CLEON was a placeholder and said nothing about what the plugin does. EditBridge states it outright — it builds a bridge between an AI and the editor.
+
+**What changed**: not just the display name. Plugin name, plugin id, Java package, all 12 class names, tool window title, settings page, log prefix, settings file name, install directory and build artifact were all renamed. The old plugin directory is removed so two builds can never race for the same port.
+
+**Cost**: the settings file was renamed, so previous settings reset to defaults.
+
+---
+
+## AI can now modify existing code instead of only appending
+
+**Why**: the previous version banned all rewriting so an AI could not destroy a file — with the side effect that it could not change a single function either. Users had to delete code by hand and ask the AI to write it again. That was a design defect.
+
+**What changed**: new `/edit` endpoint. You send the original snippet and the replacement; the plugin finds that snippet in the file, swaps it, and leaves every other byte untouched.
+
+- If the snippet is not found it returns **409** and tells the caller to run `GET /read` first to check spaces, indentation and line breaks — an AI can correct itself from that error
+- Multiple matches also fail, asking for a longer snippet or an explicit replace-all
+- Resending a whole file is still rejected (`/write` returns 409 for existing files)
+
+**Along the way**: added `/lines` to read a line range and `/open` to open a file; fixed the directory tree listing children of `.idea` and `build` — those subtrees are now skipped entirely.
+
+---
+
+## AI can fetch its own context
+
+**Why**: previously an AI could only learn the project structure or which file you were editing if you pasted it manually. That is passive.
+
+**What changed**: new `/context` returns, in one call, the currently open file, your selected code with its line range, the caret line, the 8 most recently modified files, and a two-level directory tree. The AI no longer has to ask which file you are working on.
+
+---
+
+## A "don't ask again for 10 minutes" option in the confirm dialog
+
+**Why**: the safety confirmation is right, but creating a dozen small files a day means a dozen popups. People eventually switch the confirmation off entirely, which is less safe than the popup was.
+
+**What changed**: a small text link on the far left of the button row. It only takes effect when clicked, applies only to the current project, only for 10 minutes, then reverts to asking. The panel status line shows the remaining time, and a "Cancel trust" button takes it back at any moment.
+
+**Why it is not prominent**: the default should lean safe. This is a pressure valve, not the main path.
+
+---
+
+## Panel rebuilt, feedback is clearer
+
+**Why**: previously there was only a log stream, so you had to scroll to find out which files were written; and the copy-paste flow had too many steps.
+
+**What changed**:
+
+- New "Write from clipboard" button: read clipboard → parse → write, in one step
+- New "This write" area, one row per file, green for success, red for failure, **click a row to open the file**
+- The paste area shows "N files detected" live, so you know whether parsing worked before clicking
+- On completion the status line changes colour and reports "N succeeded / M failed"
+
+---
+
+## Ban on rewriting existing files (how it came about)
+
+**Why**: the most dangerous thing an AI can do is resend a whole file — one slip and the entire file is replaced by a broken version.
+
+**What changed**:
+
+> **This is enforced at the API layer, not by prompting.** The prompt merely reminds the AI; what actually stops it is a server-side check.
+
+`/write` on an existing file returns **409** immediately. To add code use `/append`; to change a section use `/edit`. In the panel, existing files automatically fall back to appending. A settings toggle allows whole-file overwrite, off by default, and it only affects manual panel use — the API never allows it.
+
+---
+
+## Dialog motion and appearance
+
+**Why**: the first version used the platform's native prompt, which looks nothing like macOS; the hand-drawn replacement was smooth-looking but stuttered.
+
+### What users can perceive
+
+- A hand-drawn Apple-style card rising slowly from the bottom centre of the screen, with a mist that dissolves as it settles
+- "Allow" is a secondary grey button on the left, "Don't create" is the blue primary button on the right; `Esc` and `Enter` both count as refusing
+- File paths in a monospaced font with a small icon coloured by extension; hover to see the full path
+- Information split into four blocks: title / one-line explanation / file card / safety note, instead of one dense paragraph
+- No stutter, no ghosting, no dropped frames
+
+### Implementation notes
+
+**How the stutter was fixed**: an earlier build used a full-screen opaque window that captured the screen behind it and blurred it as a backdrop. Showing it blocked the UI thread for about a second and the animation managed only two or three frames. The window is now exactly the size of the card, its content is fully static, and only its position is moved by the system compositor. The animation became smooth immediately — about 19ms per frame in measurement.
+
+**The cost**: no outer drop shadow. Leaving a margin, pasting a captured background, sampling an average colour, sampling the four corners — every variant left a visible rectangle that did not match the real background, because the window is opaque; and per-pixel transparency does not work on macOS with this JBR. The window is therefore clipped to the card's rounded corners, without a shadow.
+
+---
+
+## Initial release
+
+**Why**: let any AI write code straight into a CLion project, without copying back and forth between a chat window and an editor.
+
+**What it is**: a dependency-free plugin that opens an endpoint on the local loopback address. An AI can deliver files over HTTP or by pasting file blocks; each file is written to disk, the project tree refreshes, the file opens in the editor, and new files get a character-by-character reveal animation.
+
+**Technical choice**: the Gradle route was dropped (it requires downloading 1–2GB of IDE SDK). The plugin is compiled directly against CLion's bundled JDK and platform jars — a few seconds per build, 70KB artifact.
+
+---
+
+## Known limitations
+
+- The dialog has no outer drop shadow (reason above)
+- Only tested on macOS with CLion 2026.2; other platforms and versions are unverified
+- **Primarily built for CLion.** It uses only general platform APIs, but PyCharm, IntelliJ IDEA, WebStorm and other JetBrains IDEs have not been fully tested — they may work, or may differ in UI or API behaviour
+- "Content preview" and "multi-file selection" in the dialog are not implemented
+
+---
+
+## Developer notes: pitfalls
+
+This section is for people modifying the code; ordinary use does not require it. Reading it before touching the plugin saves a lot of time.
+
+| Problem | Conclusion |
+|---|---|
+| Editing a document directly from a timer callback | Forbidden by the platform. Wrap it in a command plus a write action, and post every frame back to the UI thread |
+| Project startup hook | The new API only accepts the Kotlin coroutine form; in Java you must implement the matching signature and return a `Unit` instance |
+| Monospace font helper | Not present in this version; use `Font.MONOSPACED` |
+| Per-pixel window transparency on macOS | Setting it has no effect; the window still renders as a black rectangle |
+| Leaving a margin on an opaque window for a shadow | Always shows a rectangle that does not match the real background; clip to rounded corners instead |
+| First show of a full-screen window | Blocks the UI thread for about a second; the animation drops to three frames |
