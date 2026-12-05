@@ -14,7 +14,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 1. CLion → `Settings`（macOS 快捷键 ⌘,；Windows / Linux 是 `Ctrl+Alt+S`）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
-3. 选 `editbridge-plugin-0.1.1.zip`
+3. 选 `editbridge-plugin-0.1.2.zip`
 4. 重启 CLion
 
 安装目录（装错版本时可以去这里手动清）：
@@ -48,7 +48,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ```bash
 curl http://127.0.0.1:7788/ping
-# {"ok":true,"name":"EditBridge","version":"0.1.1","port":7788,"projects":["你的项目名"]}
+# {"ok":true,"name":"EditBridge","version":"0.1.2","port":7788,"projects":["你的项目名"]}
 ```
 
 服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。
@@ -80,7 +80,7 @@ curl http://127.0.0.1:7788/ping
 
 ---
 
-## 三、三种用法
+## 三、四种用法
 
 ### 用法 A：粘贴（最通用，豆包、ChatGPT 网页版都能用）
 
@@ -107,6 +107,18 @@ int main() { return 0; }
 
 两种写法可以混用，一次贴多个文件就会一次写多个。
 如果整段内容里一个标记都没有，会按粘贴区右上角「没识别到标记就写到」的文件名整体写入。
+
+### 用法 A+：剪贴板监听（网页 AI 最省事的一条路）
+
+先说清楚一件事，免得白折腾：**网页版 AI 永远连不上这个插件。** ChatGPT、Claude、豆包这些网页里的 JS，被页面的 `Content-Security-Policy` 里 `connect-src` 白名单管着，向 `127.0.0.1` 发请求会被浏览器当场拦掉，报 `Refused to connect`。换端口、换协议都没用，浏览器还有一层 Private Network Access 拦着。所以网页 AI 想写文件，只能靠"人把内容递过来"——剪贴板监听就是把这一步也做成自动的。
+
+打开 `Settings → Tools → EditBridge → 监听剪贴板`（默认关闭），之后：
+
+1. 在任何 AI 网页上，让它在代码块里带上路径：```` ```cpp path=src/main.cpp ````
+2. 点它回复里的「复制代码」
+3. 插件 0.8 秒内收到，弹出确认框，点 **Allow**，文件就在项目里了
+
+它会忽略没带路径的代码块、普通聊天文字、日志、图片，所以复制别的东西不会乱弹窗。同一段内容只处理一次。手机上的 AI App 不行——剪贴板不在这台电脑上。
 
 ### 用法 B：让 AI 直接调接口（不复制代码）
 
@@ -226,6 +238,7 @@ macOS 上弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过�
 | 要求携带访问令牌 | 关 | 开启后请求要带 `X-EditBridge-Token` 头或 `?token=` |
 | 允许写入项目目录以外的路径 | 关 | 开启后可以用绝对路径写到任意位置，慎用 |
 | 用系统原生确认框 | macOS 关、其它开 | 关掉就用自绘卡片；Windows / Linux 上建议保持开启 |
+| 监听剪贴板 | 关 | 网页版 AI 复制带路径的代码块后自动写入项目，仍会弹确认框 |
 
 设置文件位置：
 
@@ -283,7 +296,7 @@ rm -f  ~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml
 ```
 
 它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
-不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.1.zip`。
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.2.zip`。
 
 `build.sh` 是 bash 脚本，写死了 macOS 下的 CLion 路径。**Windows 上用 Git Bash 或 WSL 跑，得先把脚本里
 `/Applications/CLion*.app` 那几行改成 `C:/Program Files/JetBrains/CLion 2026.2` 这类路径**；如果你不打算改代码，

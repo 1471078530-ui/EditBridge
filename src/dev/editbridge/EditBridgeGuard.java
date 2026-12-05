@@ -116,9 +116,14 @@ final class EditBridgeGuard {
             EditBridgeServer.log("用户允许创建 " + newFiles.size() + " 个新文件，并开启 10 分钟免问窗口");
             return true;
         }
-        EditBridgeServer.log(answer[0] == EditBridgeConfirmDialog.ALLOW
-                ? "用户允许创建 " + newFiles.size() + " 个新文件"
-                : "用户拒绝创建，已全部跳过");
+        // 三种情况分开记：真人点了 Don't create / 点了 Allow / 窗口被外部关掉（没做选择）
+        if (answer[0] == EditBridgeConfirmDialog.ALLOW) {
+            EditBridgeServer.log("用户允许创建 " + newFiles.size() + " 个新文件");
+        } else if (!EditBridgeSettings.getInstance().d().nativeDialog && !EditBridgeConfirmDialog.lastDecided) {
+            EditBridgeServer.log("确认框被外部关闭（用户没做选择），按拒绝处理，已全部跳过 " + newFiles.size() + " 个");
+        } else {
+            EditBridgeServer.log("用户拒绝创建，已全部跳过 " + newFiles.size() + " 个");
+        }
         return answer[0] == EditBridgeConfirmDialog.ALLOW;
     }
 }

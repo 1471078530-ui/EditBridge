@@ -26,6 +26,7 @@ public class EditBridgeSettingsPage implements Configurable {
     private JBCheckBox requireTokenBox;
     private JBCheckBox allowOutsideBox;
     private JBCheckBox nativeDialogBox;
+    private JBCheckBox clipboardWatchBox;
     private JBTextField tokenField;
 
     @Override
@@ -74,6 +75,10 @@ public class EditBridgeSettingsPage implements Configurable {
         root.add(nativeDialogBox, gc);
 
         gc.gridy++;
+        clipboardWatchBox = new JBCheckBox("监听剪贴板：网页版 AI 复制出来的代码块自动写入项目（默认关闭）");
+        root.add(clipboardWatchBox, gc);
+
+        gc.gridy++;
         requireTokenBox = new JBCheckBox("要求请求携带访问令牌");
         root.add(requireTokenBox, gc);
 
@@ -118,6 +123,7 @@ public class EditBridgeSettingsPage implements Configurable {
                 || allowOverwriteBox.isSelected() != d.allowOverwrite
                 || allowOutsideBox.isSelected() != d.allowOutsideProject
                 || nativeDialogBox.isSelected() != d.nativeDialog
+                || clipboardWatchBox.isSelected() != d.clipboardWatch
                 || requireTokenBox.isSelected() != d.requireToken
                 || !tokenField.getText().trim().equals(d.token);
     }
@@ -133,6 +139,7 @@ public class EditBridgeSettingsPage implements Configurable {
         d.allowOverwrite = allowOverwriteBox.isSelected();
         d.allowOutsideProject = allowOutsideBox.isSelected();
         d.nativeDialog = nativeDialogBox.isSelected();
+        d.clipboardWatch = clipboardWatchBox.isSelected();
         d.requireToken = requireTokenBox.isSelected();
         d.token = tokenField.getText().trim();
         if (EditBridgeServer.isRunning() && oldPort != d.port) {
@@ -149,7 +156,9 @@ public class EditBridgeSettingsPage implements Configurable {
             typewriterBox.setSelected(d.typewriter);
             confirmNewBox.setSelected(d.confirmNewFiles);
             allowOutsideBox.setSelected(d.allowOutsideProject);
+            allowOverwriteBox.setSelected(d.allowOverwrite);
             nativeDialogBox.setSelected(d.nativeDialog);
+            clipboardWatchBox.setSelected(d.clipboardWatch);
             requireTokenBox.setSelected(d.requireToken);
             tokenField.setText(d.token);
         }

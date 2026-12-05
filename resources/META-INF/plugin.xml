@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.editbridge.bridge</id>
     <name>EditBridge</name>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <vendor>EditBridge</vendor>
 
     <description><![CDATA[
@@ -12,13 +12,21 @@
     <ul>
       <li>HTTP API: /context, /write, /edit, /append, /read, /lines, /tree, /open</li>
       <li>Paste area: replies from Doubao, ChatGPT, Claude or any other AI are parsed into multiple files</li>
+      <li>Clipboard watch (off by default): copy a code block on any web AI page and it lands in your project</li>
       <li>Token check, outside-project guard, configurable port</li>
       <li>macOS, Windows and Linux (outside macOS the native confirmation dialog is used by default)</li>
     </ul>
-    <p>中文：让任意 AI 把代码直接写进 CLion 项目，HTTP 接口与粘贴解析两种方式都支持，新建文件必须经用户确认。</p>
+    <p>中文：让任意 AI 把代码直接写进 CLion 项目。能执行命令的本机 AI 走 HTTP 接口；网页版 AI 因为浏览器 CSP 拦掉了 127.0.0.1，改走粘贴区或剪贴板监听。新建文件必须经用户确认。</p>
   ]]></description>
 
     <change-notes><![CDATA[
+    <p><b>0.1.2</b></p>
+    <ul>
+      <li>New: clipboard watch. Copy a fenced code block on any AI web page and it is written into the project — works with ChatGPT, Claude, Gemini, Doubao, DeepSeek and everything else, because no network request is involved. Off by default.</li>
+      <li>Fixed: <code>/ping</code> reported a hard-coded version, so a fresh 0.1.1 install still claimed to be 0.1.0.</li>
+      <li>Fixed: the settings page did not reset the "allow overwrite" checkbox.</li>
+      <li>Logs now tell apart "user clicked Don't create" from "dialog was closed by something else".</li>
+    </ul>
     <p><b>0.1.1</b></p>
     <ul>
       <li>Confirmation dialog is now in English.</li>

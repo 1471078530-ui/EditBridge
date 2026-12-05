@@ -55,6 +55,14 @@ public final class EditBridgeConfirmDialog extends JDialog {
     private final CardPanel card;
     private int result = DENY;
 
+    /**
+     * 上一次询问是否由用户亲手点了按钮。
+     * 自绘卡片默认值是 DENY，如果窗口被外部关掉（失焦、系统抢占、截图工具抢焦点），
+     * result 会静静地留在 DENY，看上去和"用户点了 Don't create"一模一样。
+     * 有了这个标记，Guard 就能把两种情况分开记日志，排查时不用猜。
+     */
+    static volatile boolean lastDecided = true;
+
     private final int finalX;
     private final int startY;
     private final int endY;
@@ -132,6 +140,7 @@ public final class EditBridgeConfirmDialog extends JDialog {
     }
 
     private void bindKeys() {
+        lastDecided = false;
         JRootPane r = getRootPane();
         InputMap im = r.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = r.getActionMap();
@@ -141,6 +150,7 @@ public final class EditBridgeConfirmDialog extends JDialog {
         am.put("editbridge.deny", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                lastDecided = true;
                 result = DENY;
                 dispose();
             }
@@ -474,11 +484,13 @@ public final class EditBridgeConfirmDialog extends JDialog {
 
         PillButton allow = new PillButton("Allow", Style.SECONDARY);
         allow.addActionListener(e -> {
+            lastDecided = true;
             result = ALLOW;
             dispose();
         });
         PillButton deny = new PillButton("Don't create", Style.PRIMARY);
         deny.addActionListener(e -> {
+            lastDecided = true;
             result = DENY;
             dispose();
         });
@@ -492,6 +504,7 @@ public final class EditBridgeConfirmDialog extends JDialog {
         trust.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+                lastDecided = true;
                 result = ALLOW_AND_TRUST;
                 dispose();
             }

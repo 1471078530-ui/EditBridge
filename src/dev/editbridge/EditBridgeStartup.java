@@ -18,6 +18,8 @@ public class EditBridgeStartup implements ProjectActivity {
     public Object execute(@NotNull Project project, @NotNull Continuation<? super Unit> continuation) {
         // 放到后台线程启动，避免阻塞 IDE 主线程
         ApplicationManager.getApplication().executeOnPooledThread(EditBridgeServer::start);
+        // 剪贴板监听线程常驻，但只有设置里打开后才会真正动作
+        EditBridgeClipboard.start();
         return Unit.INSTANCE;
     }
 }

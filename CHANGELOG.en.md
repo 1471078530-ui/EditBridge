@@ -1,7 +1,25 @@
 # EditBridge Changelog
 
-Current version: 0.1.1
+Current version: 0.1.2
 Date: 2026-12-05
+
+---
+
+## 0.1.2: web AI gets a way in
+
+Date: 2026-12-05
+
+**Why**: after 0.1.1 I actually tested whether a web-based AI can drive the plugin. It cannot, structurally. Calling `127.0.0.1:7788` from a ChatGPT page is refused by the page's own `Content-Security-Policy` (`connect-src` allow-list); the console shows `Refused to connect because it violates the document's Content Security Policy`. Changing the port, binding `0.0.0.0` or adding a token does not help. So that path had to change channel: not the network, the clipboard.
+
+**What changed**
+
+- **Clipboard watch** (off by default). Copy a fenced block that carries a path (```` ```cpp path=src/xxx.cpp ```` or `<<<FILE: xxx>>>`) on any AI web page; the plugin parses it, asks for confirmation, writes the file and opens it. No network request is made, so CSP, CORS and Private Network Access simply do not apply — which is why it works with ChatGPT, Claude, Gemini, Doubao, DeepSeek and whatever ships next, with no per-site code. Blocks without a path, plain prose and images are ignored; the same content is handled once.
+- **Fixed `/ping` version**: it was hard-coded to `0.1.0`, so a fresh 0.1.1 install still reported 0.1.0. It now reads the real version from `plugin.xml`.
+- **Fixed the settings page `reset()`**: it skipped the "allow whole-file overwrite" checkbox.
+- **Confirmation denials are logged distinctly**: "user clicked Don't create", "dialog was closed by something else" and "dialog failed" used to collapse into one line.
+- **`build.sh` reads the version from `plugin.xml`**, so the artifact name can no longer drift from the version inside.
+
+**Cost**: one new setting, off by default. Turning it on means the plugin watches your clipboard, so it is opt-in; any copied block with a path will trigger a confirmation.
 
 ---
 

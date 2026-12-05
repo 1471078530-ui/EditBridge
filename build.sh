@@ -3,6 +3,8 @@
 set -e
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# 版本号只从 plugin.xml 读，避免脚本里的名字和包里的版本对不上（0.1.1 时就出过这个错）
+VERSION=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$PROJECT_DIR/resources/META-INF/plugin.xml" | head -1)
 CLION="$(ls -d /Applications/CLion*.app 2>/dev/null | head -1)"
 if [ -z "$CLION" ]; then
   echo "没找到 CLion.app"
@@ -37,8 +39,8 @@ cp -R "$PROJECT_DIR/resources/." "$BUILD/classes/"
 ( cd "$BUILD/classes" && zip -qr "$DIST/editbridge/lib/editbridge.jar" . )
 
 # 5) 打包成可安装的插件 zip
-( cd "$DIST" && zip -qr "$PROJECT_DIR/editbridge-plugin-0.1.1.zip" editbridge )
+( cd "$DIST" && zip -qr "$PROJECT_DIR/editbridge-plugin-$VERSION.zip" editbridge )
 
 echo ""
-echo "构建完成：$PROJECT_DIR/editbridge-plugin-0.1.1.zip"
-ls -lh "$PROJECT_DIR/editbridge-plugin-0.1.1.zip"
+echo "构建完成：$PROJECT_DIR/editbridge-plugin-$VERSION.zip"
+ls -lh "$PROJECT_DIR/editbridge-plugin-$VERSION.zip"

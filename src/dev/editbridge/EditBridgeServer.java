@@ -1,6 +1,9 @@
 package dev.editbridge;
 
+import com.intellij.ide.plugins.IdeaPluginDescriptor;
+import com.intellij.ide.plugins.PluginManagerCore;
 import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.openapi.extensions.PluginId;
 import com.intellij.openapi.project.Project;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -53,6 +56,22 @@ public final class EditBridgeServer {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    /**
+     * 真实版本号，从 plugin.xml 里读。
+     * 以前这里写死 "0.1.0"，装了新版本 /ping 还回旧号，用户会以为装错了，所以改成动态读。
+     */
+    static String version() {
+        try {
+            IdeaPluginDescriptor d = PluginManagerCore.getPlugin(PluginId.getId("dev.editbridge.bridge"));
+            if (d != null && d.getVersion() != null && !d.getVersion().isEmpty()) {
+                return d.getVersion();
+            }
+        } catch (Throwable t) {
+            LOG.warn("读取插件版本失败", t);
+        }
+        return "unknown";
     }
 
     static String randomToken() {
@@ -140,7 +159,7 @@ public final class EditBridgeServer {
                     return;
                 }
                 if (path.equals("/ping")) {
-                    send(ex, 200, "{\"ok\":true,\"name\":\"EditBridge\",\"version\":\"0.1.0\",\"port\":" + runningPort
+                    send(ex, 200, "{\"ok\":true,\"name\":\"EditBridge\",\"version\":\"" + version() + "\",\"port\":" + runningPort
                             + ",\"projects\":" + projectsJson() + "}");
                     return;
                 }

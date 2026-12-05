@@ -40,6 +40,12 @@ public class EditBridgeSettings implements PersistentStateComponent<EditBridgeSe
          * 所以默认在非 macOS 上走原生框，保证“能用”优先。
          */
         public boolean nativeDialog = !System.getProperty("os.name", "").toLowerCase().contains("mac");
+
+        /**
+         * 监听剪贴板：网页版 AI 复制出来的代码块自动进项目。
+         * 默认关闭——它会替用户盯着剪贴板，属于需要用户明确点头的能力。
+         */
+        public boolean clipboardWatch = false;
     }
 
     private Data data = new Data();
