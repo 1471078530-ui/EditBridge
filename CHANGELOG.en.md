@@ -1,7 +1,24 @@
 # EditBridge Changelog
 
-Current version: 0.1.0
+Current version: 0.1.1
 Date: 2026-12-05
+
+---
+
+## 0.1.1: fix the port, switch to English, run on Windows
+
+Date: 2026-12-05
+
+**Why**: three things that would have hit a first-time user directly. The endpoint handed to the AI was hard-coded to `7788`, while the server deliberately shifts ports — once it shifted, the AI could never connect. The confirmation dialog was Chinese-only, so a non-Chinese user could not tell which button meant "deny". And the plugin had only ever run on macOS; a Windows user was likely to meet a misaligned window on the very first request.
+
+**What changed**
+
+- **The endpoint is no longer hard-coded.** The prompt text copied by "Copy API usage" had `127.0.0.1:7788` baked into a string. But the server tries 10 ports when 7788 is taken, so after a shift the AI was handed a dead address and kept failing. It now reads the port the server actually listens on.
+- **The confirmation dialog is in English.** Title, subtitle, `Allow` / `Don't create`, the 10-minute trust link and the overflow line are all English now, matching the bilingual docs.
+- **Windows and Linux use the native dialog.** The custom card was tuned on macOS (rounded window shape, 1px ring, per-frame window movement). On Windows the font metrics, DPI scaling and window stacking are not guaranteed to match, and a broken dialog is worse than a plain one. So outside macOS the plugin defaults to the IDE's native confirmation dialog; a new setting lets you switch back to the custom card.
+- **`plugin.xml` gained change-notes**, a bilingual description, and a real vendor name instead of the placeholder.
+
+**Cost**: one new setting ("use native confirmation dialog"), defaulted per platform (off on macOS, on elsewhere). Existing `editbridge.xml` files have no such field, so they pick up the default — nothing breaks.
 
 ---
 

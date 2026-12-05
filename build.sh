@@ -37,8 +37,8 @@ cp -R "$PROJECT_DIR/resources/." "$BUILD/classes/"
 ( cd "$BUILD/classes" && zip -qr "$DIST/editbridge/lib/editbridge.jar" . )
 
 # 5) 打包成可安装的插件 zip
-( cd "$DIST" && zip -qr "$PROJECT_DIR/editbridge-plugin-0.1.0.zip" editbridge )
+( cd "$DIST" && zip -qr "$PROJECT_DIR/editbridge-plugin-0.1.1.zip" editbridge )
 
 echo ""
-echo "构建完成：$PROJECT_DIR/editbridge-plugin-0.1.0.zip"
-ls -lh "$PROJECT_DIR/editbridge-plugin-0.1.0.zip"
+echo "构建完成：$PROJECT_DIR/editbridge-plugin-0.1.1.zip"
+ls -lh "$PROJECT_DIR/editbridge-plugin-0.1.1.zip"

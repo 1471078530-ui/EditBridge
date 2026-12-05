@@ -392,13 +392,13 @@ public final class EditBridgeConfirmDialog extends JDialog {
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
 
-        JLabel title = new JLabel("允许 AI 新建文件？");
+        JLabel title = new JLabel("Allow AI to create new files?");
         title.setFont(title.getFont().deriveFont(Font.BOLD, JBUI.scale(15.5f)));
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
         texts.add(title);
         texts.add(Box.createVerticalStrut(JBUI.scale(6)));
 
-        JLabel subtitle = new JLabel("以下文件不存在，创建后将立即写入并打开。");
+        JLabel subtitle = new JLabel("These files don't exist yet. They will be written and opened right away.");
         subtitle.setFont(subtitle.getFont().deriveFont(Font.PLAIN, JBUI.scale(12f)));
         subtitle.setForeground(soft(190));
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -428,7 +428,7 @@ public final class EditBridgeConfirmDialog extends JDialog {
         }
         if (files.size() > shown) {
             rows.add(Box.createVerticalStrut(JBUI.scale(4)));
-            JLabel more = new JLabel("… 还有 " + (files.size() - shown) + " 个文件");
+            JLabel more = new JLabel("…and " + (files.size() - shown) + " more");
             more.setFont(more.getFont().deriveFont(Font.PLAIN, JBUI.scale(11f)));
             more.setForeground(soft(150));
             more.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -458,8 +458,7 @@ public final class EditBridgeConfirmDialog extends JDialog {
         content.add(Box.createVerticalStrut(JBUI.scale(16)));
 
         // ---- 3. 安全提示：对比度提上来，字号别太小 ----
-        JLabel hint = new JLabel("<html>点击「不要创建」将取消本次所有写入，"
-                + "项目中不会新增任何文件。</html>");
+        JLabel hint = new JLabel("<html>\"Don't create\" cancels this batch — nothing is added.</html>");
         hint.setFont(hint.getFont().deriveFont(Font.PLAIN, JBUI.scale(11.5f)));
         hint.setForeground(soft(190));
         hint.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -473,23 +472,23 @@ public final class EditBridgeConfirmDialog extends JDialog {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.RIGHT, JBUI.scale(10), 0));
         row.setOpaque(false);
 
-        PillButton allow = new PillButton("允许创建", Style.SECONDARY);
+        PillButton allow = new PillButton("Allow", Style.SECONDARY);
         allow.addActionListener(e -> {
             result = ALLOW;
             dispose();
         });
-        PillButton deny = new PillButton("不要创建", Style.PRIMARY);
+        PillButton deny = new PillButton("Don't create", Style.PRIMARY);
         deny.addActionListener(e -> {
             result = DENY;
             dispose();
         });
 
         // 高频场景的减压阀：很轻的纯文字，不抢注意力，也不预选
-        JLabel trust = new JLabel("<html><u>10 分钟内不再询问</u></html>");
+        JLabel trust = new JLabel("<html><u>Don't ask again for 10 min</u></html>");
         trust.setFont(trust.getFont().deriveFont(Font.PLAIN, JBUI.scale(11f)));
         trust.setForeground(soft(130));
         trust.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        trust.setToolTipText("这 10 分钟里同一项目的新建请求不再弹窗，全部放行；时间到自动恢复询问");
+        trust.setToolTipText("New-file requests from this project are allowed without asking for 10 minutes, then asking resumes automatically.");
         trust.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {

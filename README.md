@@ -1,6 +1,6 @@
 # EditBridge 使用说明
 
-版本 0.1.0 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖
+版本 0.1.1 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖 · macOS / Windows / Linux
 
 EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只监听本机回环地址**的 HTTP 服务，
 任何 AI 只要把代码交过来，文件就真实写进你的项目，CLion 立刻刷新项目树并在编辑器里打开——
@@ -14,14 +14,27 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 1. CLion → `Settings`（⌘,）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
-3. 选 `editbridge-plugin-0.1.0.zip`
+3. 选 `editbridge-plugin-0.1.1.zip`
 4. 重启 CLion
 
-安装目录：
+安装目录（装错版本时可以去这里手动清）：
 
-```
-~/Library/Application Support/JetBrains/CLion2026.2/plugins/editbridge
-```
+- macOS：`~/Library/Application Support/JetBrains/CLion2026.2/plugins/editbridge`
+- Windows：`%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`
+- Linux：`~/.local/share/JetBrains/CLion2026.2/plugins/editbridge`
+
+### 各平台差异
+
+| 平台 | 确认框 | 状态 |
+|---|---|---|
+| macOS | 默认用自绘的苹果风卡片 | 实测通过 |
+| Windows | 默认用 IDE 原生确认框 | 代码层面已去平台依赖，未实机验证 |
+| Linux | 默认用 IDE 原生确认框 | 同上 |
+
+自绘卡片是按 macOS 调的（圆角裁剪、1px 环、逐帧位移），换到 Windows 上字体度量和 DPI 缩放不保证一致，
+所以非 macOS 默认走原生框，稳但普通。想试卡片可以在 `Settings → Tools → EditBridge` 里关掉「用系统原生确认框」。
+
+端口同理：服务默认从 7788 开始，被占用就在本机往后找 10 个端口，实际端口以面板状态行和 `/ping` 为准。
 
 ### 确认装好了
 
@@ -35,7 +48,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ```bash
 curl http://127.0.0.1:7788/ping
-# {"ok":true,"name":"EditBridge","version":"0.1.0","port":7788,"projects":["你的项目名"]}
+# {"ok":true,"name":"EditBridge","version":"0.1.1","port":7788,"projects":["你的项目名"]}
 ```
 
 服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。

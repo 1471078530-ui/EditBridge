@@ -1,19 +1,31 @@
 <idea-plugin>
     <id>dev.editbridge.bridge</id>
     <name>EditBridge</name>
-    <version>0.1.0</version>
-    <vendor>EditBridge Local</vendor>
+    <version>0.1.1</version>
+    <vendor>EditBridge</vendor>
 
     <description><![CDATA[
-    <p><b>EditBridge</b> 让任意 AI 直接往你的 CLion 项目里写文件、写代码。</p>
-    <p>插件在本机 <code>127.0.0.1:7788</code> 开一个只走回环地址的接口，AI 通过 HTTP 或“粘贴文件块”两种方式都能落盘，
-    文件写入后立即刷新项目树并在编辑器打开，随时能看、能改、能编译。</p>
+    <p><b>EditBridge</b> lets any AI write files and code straight into your CLion project.</p>
+    <p>The plugin starts a loopback-only HTTP endpoint on <code>127.0.0.1</code> (port 7788 by default, shifts automatically if taken).
+    An AI can drop files in over HTTP, or you paste its reply into the tool window and it is split into files automatically.
+    Files show up in the project tree and open in the editor immediately — ready to read, edit and build.</p>
     <ul>
-      <li>HTTP 接口：/context、/write、/edit、/append、/read、/lines、/tree、/open</li>
-      <li>粘贴区：豆包、ChatGPT、Claude 等任意 AI 的回复直接粘进面板即可解析成多个文件</li>
-      <li>令牌校验、项目外写入开关、端口可配置</li>
+      <li>HTTP API: /context, /write, /edit, /append, /read, /lines, /tree, /open</li>
+      <li>Paste area: replies from Doubao, ChatGPT, Claude or any other AI are parsed into multiple files</li>
+      <li>Token check, outside-project guard, configurable port</li>
+      <li>macOS, Windows and Linux (outside macOS the native confirmation dialog is used by default)</li>
     </ul>
+    <p>中文：让任意 AI 把代码直接写进 CLion 项目，HTTP 接口与粘贴解析两种方式都支持，新建文件必须经用户确认。</p>
   ]]></description>
+
+    <change-notes><![CDATA[
+    <p><b>0.1.1</b></p>
+    <ul>
+      <li>Confirmation dialog is now in English.</li>
+      <li>Fixed: the endpoint given to the AI was hard-coded to 7788, so it broke after a port shift.</li>
+      <li>Windows and Linux: native confirmation dialog by default, so the plugin is usable outside macOS.</li>
+    </ul>
+  ]]></change-notes>
 
     <depends>com.intellij.modules.platform</depends>
 

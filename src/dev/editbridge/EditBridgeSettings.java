@@ -33,6 +33,13 @@ public class EditBridgeSettings implements PersistentStateComponent<EditBridgeSe
         public String token = "";
         /** 是否允许写到项目目录之外 */
         public boolean allowOutsideProject = false;
+
+        /**
+         * 用系统原生确认框代替自绘卡片。
+         * 自绘卡片是按 macOS 做的，Windows / Linux 上外观和层叠细节不可控，
+         * 所以默认在非 macOS 上走原生框，保证“能用”优先。
+         */
+        public boolean nativeDialog = !System.getProperty("os.name", "").toLowerCase().contains("mac");
     }
 
     private Data data = new Data();

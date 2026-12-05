@@ -43,6 +43,13 @@ final class EditBridgeGuard {
         trustProject = "";
     }
 
+    /** 系统原生确认框：任何平台都能用，作为自绘卡片的兜底 */
+    private static int askNative(Project project, String message) {
+        return Messages.showYesNoDialog(project, message,
+                "EditBridge · Create new files", "Allow", "Don't create", Messages.getQuestionIcon()) == Messages.YES
+                ? EditBridgeConfirmDialog.ALLOW : EditBridgeConfirmDialog.DENY;
+    }
+
     /**
      * 询问是否允许创建这些文件。
      * 在非 EDT 线程调用时会阻塞等待用户回答（HTTP 请求也就等着），这是故意的。
@@ -65,26 +72,30 @@ final class EditBridgeGuard {
         }
 
         StringBuilder sb = new StringBuilder();
-        sb.append("有 AI 想要新建 ").append(newFiles.size()).append(" 个文件：\n\n");
+        sb.append("An AI wants to create ").append(newFiles.size()).append(" new file(s):\n\n");
         for (int i = 0; i < newFiles.size() && i < 20; i++) {
             sb.append("  · ").append(newFiles.get(i)).append('\n');
         }
         if (newFiles.size() > 20) {
-            sb.append("  … 还有 ").append(newFiles.size() - 20).append(" 个\n");
+            sb.append("  …and ").append(newFiles.size() - 20).append(" more\n");
         }
-        sb.append("\n允许创建吗？点“不要创建”则一个文件都不会写入。");
+        sb.append("\nAllow? Choosing \"Don't create\" writes nothing.");
 
         final int[] answer = {EditBridgeConfirmDialog.DENY};
+        final String message = sb.toString();
         Runnable show = () -> {
+            // 非 macOS 默认走系统原生框：自绘卡片的层叠/圆角在 Windows、Linux 上不可控
+            if (EditBridgeSettings.getInstance().d().nativeDialog) {
+                answer[0] = askNative(project, message);
+                return;
+            }
             try {
                 // 自绘的 macOS 风格确认框
                 answer[0] = EditBridgeConfirmDialog.askDetailed(project, newFiles);
             } catch (Throwable t) {
                 // 万一自绘失败，退回平台原生询问框，绝不放行
                 EditBridgeServer.log("自绘确认框失败，退回系统对话框：" + t);
-                answer[0] = Messages.showYesNoDialog(project, sb.toString(),
-                        "EditBridge · 新建文件确认", "允许创建", "不要创建", Messages.getQuestionIcon()) == Messages.YES
-                        ? EditBridgeConfirmDialog.ALLOW : EditBridgeConfirmDialog.DENY;
+                answer[0] = askNative(project, message);
             }
         };
 

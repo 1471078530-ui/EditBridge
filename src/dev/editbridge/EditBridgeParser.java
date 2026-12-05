@@ -109,6 +109,15 @@ final class EditBridgeParser {
         return s;
     }
 
+    /** 当前接口地址：服务在跑就用真实端口，没跑就用设置里的端口（端口可能被占用后漂移） */
+    private static String endpoint() {
+        int port = EditBridgeServer.getPort();
+        if (port <= 0) {
+            port = EditBridgeSettings.getInstance().d().port;
+        }
+        return "127.0.0.1:" + port;
+    }
+
     /** 给 AI 的提示词模板，用户复制到任意 AI 对话框前面即可 */
     static String aiPrompt() {
         return "接下来请按 EditBridge 格式输出文件，方便我一次性写入 CLion 项目。\n\n"
@@ -126,7 +135,7 @@ final class EditBridgeParser {
                 + "6. 新建文件会在 IDE 里弹窗让用户确认，被拒绝的文件不会产生。\n"
                 + "7. 已经有内容的文件绝对不许推翻重写：不要重发整个文件。要加新代码就在\n"
                 + "   结尾接着写；要改某个函数，就只输出被改的那一段，并写明它原来的样子。\n"
-                + "8. 如果我这边的 EditBridge 插件开着本地接口（127.0.0.1:7788），你可以直接调：\n"
+                + "8. 如果我这边的 EditBridge 插件开着本地接口（" + endpoint() + "），你可以直接调：\n"
                 + "   GET /context 看我当前打开的文件和选中代码；POST /edit 用 old/new 精确换\n"
                 + "   掉某一段；POST /append 追加；POST /write 只在新建文件时用。\n";
     }
