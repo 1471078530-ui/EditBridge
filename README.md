@@ -240,7 +240,7 @@ macOS 上弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过�
 | 现象 | 排查 |
 |---|---|
 | 面板显示「服务未运行」 | 点「启动/重启」；看端口是否被别的程序占了 |
-| `curl` 连不上 | 确认 CLion 开着项目；macOS 用 `lsof -i :7788`，Windows 用 `netstat -ano | findstr :7788` 看谁在监听 |
+| `curl` 连不上 | 确认 CLion 开着项目；macOS 用 `lsof -i :7788`，Windows 用 `netstat -ano \| findstr :7788` 看谁在监听 |
 | 写入报 409 | 这是规则拦截：新建用 `/write`，改已有用 `/edit`，追加用 `/append` |
 | 文件写了但项目树没刷新 | `File → Reload All from Disk`，或等一秒（VFS 刷新是异步的） |
 | 弹窗没出现但文件也没写 | 看日志里是否有「用户拒绝创建」——弹窗异常会按拒绝处理 |
