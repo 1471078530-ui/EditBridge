@@ -1,0 +1,62 @@
+package dev.editbridge;
+
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.components.PersistentStateComponent;
+import com.intellij.openapi.components.State;
+import com.intellij.openapi.components.Storage;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * EditBridge 的持久化配置。
+ * 数据保存在 IDE 配置目录下的 editbridge.xml 里，重启后不丢。
+ */
+@State(name = "EditBridgeSettings", storages = @Storage("editbridge.xml"))
+public class EditBridgeSettings implements PersistentStateComponent<EditBridgeSettings.Data> {
+
+    /** 真正被序列化的数据结构：只放 public 字段，平台会自动读写。 */
+    public static class Data {
+        /** 监听端口 */
+        public int port = 7788;
+        /** 写文件后是否自动在编辑器打开 */
+        public boolean autoOpen = true;
+        /** 打开时是否逐字展开（字幕式动画） */
+        public boolean typewriter = true;
+        /** 新建文件前必须弹窗询问（默认开启，安全底线） */
+        public boolean confirmNewFiles = true;
+
+        /** 是否允许整文件覆盖。默认关，AI 接口永远不许覆盖，只有面板手动操作才可能打开 */
+        public boolean allowOverwrite = false;
+        /** 是否要求请求携带令牌 */
+        public boolean requireToken = false;
+        /** 访问令牌 */
+        public String token = "";
+        /** 是否允许写到项目目录之外 */
+        public boolean allowOutsideProject = false;
+    }
+
+    private Data data = new Data();
+
+    public static EditBridgeSettings getInstance() {
+        return ApplicationManager.getApplication().getService(EditBridgeSettings.class);
+    }
+
+    @Nullable
+    @Override
+    public Data getState() {
+        return data;
+    }
+
+    @Override
+    public void loadState(@NotNull Data state) {
+        data = state;
+        // 第一次运行时生成一个随机令牌
+        if (data.token == null || data.token.isEmpty()) {
+            data.token = EditBridgeServer.randomToken();
+        }
+    }
+
+    public Data d() {
+        return data;
+    }
+}
