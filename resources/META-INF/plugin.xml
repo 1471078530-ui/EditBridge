@@ -1,0 +1,31 @@
+<idea-plugin>
+    <id>dev.editbridge.bridge</id>
+    <name>EditBridge</name>
+    <version>0.1.0</version>
+    <vendor>EditBridge Local</vendor>
+
+    <description><![CDATA[
+    <p><b>EditBridge</b> 让任意 AI 直接往你的 CLion 项目里写文件、写代码。</p>
+    <p>插件在本机 <code>127.0.0.1:7788</code> 开一个只走回环地址的接口，AI 通过 HTTP 或“粘贴文件块”两种方式都能落盘，
+    文件写入后立即刷新项目树并在编辑器打开，随时能看、能改、能编译。</p>
+    <ul>
+      <li>HTTP 接口：/context、/write、/edit、/append、/read、/lines、/tree、/open</li>
+      <li>粘贴区：豆包、ChatGPT、Claude 等任意 AI 的回复直接粘进面板即可解析成多个文件</li>
+      <li>令牌校验、项目外写入开关、端口可配置</li>
+    </ul>
+  ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService serviceImplementation="dev.editbridge.EditBridgeSettings"/>
+        <postStartupActivity implementation="dev.editbridge.EditBridgeStartup"/>
+        <toolWindow id="EditBridge"
+                    anchor="right"
+                    icon="AllIcons.Nodes.Plugin"
+                    factoryClass="dev.editbridge.EditBridgeToolWindowFactory"/>
+        <applicationConfigurable id="dev.editbridge.settings"
+                                 displayName="EditBridge"
+                                 instance="dev.editbridge.EditBridgeSettingsPage"/>
+    </extensions>
+</idea-plugin>
