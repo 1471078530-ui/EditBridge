@@ -86,6 +86,103 @@ final class EditBridgeParser {
         return result;
     }
 
+    /**
+     * 剪贴板专用入口：先按普通代码块解析；如果整段里一个块都没有，
+     * 再看看整段是不是“裸代码”。
+     *
+     * 为什么需要这一步：ChatGPT / Claude / DeepSeek 网页上的「复制代码」按钮，
+     * 复制出来的是纯代码本身——没有 ``` 围栏，也没有上面那行文件名。
+     * 0.1.3 只认带围栏的块，所以这种最常见的复制方式会被静默丢掉（实测已复现）。
+     * 现在整段当代码时也能接住：路径留空，交给调用方弹框问用户。
+     */
+    static List<Block> parseClipboard(String text) {
+        List<Block> blocks = parseBlocks(text);
+        if (!blocks.isEmpty() || text == null) {
+            return blocks;
+        }
+        String body = text.replace("\r\n", "\n").trim();
+        if (body.isEmpty()) {
+            return blocks;
+        }
+        // 门槛比普通代码块严一点：至少两行，或者长度够长，并且确实带代码特征。
+        // 复制一段聊天、一段日志、一条新闻，都不会进这里。
+        int nonEmpty = 0;
+        for (String l : body.split("\n", -1)) {
+            if (!l.trim().isEmpty()) {
+                nonEmpty++;
+            }
+        }
+        if (nonEmpty < 2 && body.length() < 30) {
+            return blocks;
+        }
+        if (!looksLikeCode(body) || !looksLikeBareCode(body)) {
+            return blocks;
+        }
+        blocks.add(new Block(null, body, guessLang(body)));
+        return blocks;
+    }
+
+    /**
+     * 裸代码的“证据”够不够硬。
+     * 只看分号、冒号太松了，一段带时间戳的日志也能凑齐，所以这里数“像代码的行”：
+     * 行尾是 ; { } 的，或者以常见语句开头（#include、def、class、public、return…）。
+     * 至少两行像代码才当裸代码处理，否则宁可不响应。
+     */
+    private static boolean looksLikeBareCode(String body) {
+        String[] codeStarts = {"#include", "#define", "#pragma", "import ", "from ", "def ", "class ",
+                "package ", "public ", "private ", "protected ", "using ", "namespace ", "function ",
+                "const ", "let ", "var ", "return ", "if ", "for ", "while ", "switch ", "std::",
+                "print(", "console.", "//", "/*", "<html", "<!DOCTYPE", "#!", "@", "fn ", "impl "};
+        int signal = 0;
+        int nonEmpty = 0;
+        for (String raw : body.split("\n", -1)) {
+            String t = raw.trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            nonEmpty++;
+            boolean tail = t.endsWith(";") || t.endsWith("{") || t.endsWith("}");
+            boolean head = false;
+            for (String s : codeStarts) {
+                if (t.startsWith(s)) {
+                    head = true;
+                    break;
+                }
+            }
+            if (tail || head) {
+                signal++;
+            }
+        }
+        return signal >= 2 || (signal >= 1 && nonEmpty >= 3);
+    }
+
+    /** 裸代码猜语言：只用来预填手填框里的文件名，猜错用户还能改 */
+    private static String guessLang(String code) {
+        if (code.contains("#include")) {
+            return code.contains("std::") || code.contains("iostream") ? "cpp" : "c";
+        }
+        if (code.contains("public class") || code.contains("public static void main")) {
+            return "java";
+        }
+        if (code.contains("def ") || (code.contains("import ") && code.contains(":\n"))) {
+            return "python";
+        }
+        if (code.contains("function ") || code.contains("=>") || code.contains("console.log")) {
+            return "javascript";
+        }
+        if (code.contains("fn ") && code.contains("let mut")) {
+            return "rust";
+        }
+        if (code.contains("package main")) {
+            return "go";
+        }
+        if (code.contains("<html") || code.contains("<!DOCTYPE")) {
+            return "html";
+        }
+        // 认不出来就按 C++ 预填，跟 guessPath 的默认口径保持一致
+        return "cpp";
+    }
+
     /** 所有代码块，路径认不出来就是 null */
     static List<Block> parseBlocks(String text) {
         List<Block> result = new ArrayList<>();

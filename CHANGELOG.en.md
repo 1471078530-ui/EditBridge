@@ -1,9 +1,20 @@
 # EditBridge Changelog
 
-Current version: 0.1.3
+Current version: 0.1.4
 Date: 2026-12-05
 
 ---
+
+## 0.1.4: the bare code a web AI's "Copy code" button actually gives you
+
+0.1.3 fixed path detection, but missed the most common case of all: the "Copy code" button on ChatGPT / Claude / DeepSeek copies **the code only** — no ```` ``` ```` fence and no filename line above it. Tested on a real Chrome + web ChatGPT session:
+
+- 0.1.3: after clicking copy, nothing happened at all. The parser only knew fenced blocks, `parseBlocks()` returned an empty list and `handle()` returned on its first line.
+- 0.1.4: the same bare code is treated as one path-less block, the language is guessed from the code, a small dialog asks where it should go, then the usual `Allow AI to create new files?` confirmation writes it and opens it in the editor.
+
+Implementation: `EditBridgeParser.parseClipboard()` — a clipboard-only entry point, so the paste area and the HTTP API behave exactly as before. Fenced blocks still go through `parseBlocks()`; the bare-code path is only tried when nothing was found.
+
+The bare-code test is deliberately strict so copying chat text never pops a dialog: 2+ non-empty lines (or 30+ chars), the old punctuation check, and a count of "code-looking lines" (ending in `;` `{` `}`, or starting with `#include`, `def`, `class`, `public`, `return`, `console.` …) — at least two such lines. Six cases were checked: bare C++ ✅, bare Python ✅, fenced block with filename above ✅ (unchanged), chat text ❌ ignored, a timestamped log line ❌ ignored (this one used to be a false positive), single short line ❌ ignored.
 
 ## 0.1.3: it actually catches what a web AI gives you
 

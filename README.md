@@ -14,7 +14,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 1. CLion → `Settings`（macOS 快捷键 ⌘,；Windows / Linux 是 `Ctrl+Alt+S`）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
-3. 选 `editbridge-plugin-0.1.3.zip`
+3. 选 `editbridge-plugin-0.1.4.zip`
 4. 重启 CLion
 
 安装目录（装错版本时可以去这里手动清）：
@@ -48,7 +48,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ```bash
 curl http://127.0.0.1:7788/ping
-# {"ok":true,"name":"EditBridge","version":"0.1.3","port":7788,"projects":["你的项目名"]}
+# {"ok":true,"name":"EditBridge","version":"0.1.4","port":7788,"projects":["你的项目名"]}
 ```
 
 服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。
@@ -117,7 +117,9 @@ int main() { return 0; }
 1. 在任何 AI 网页上点它回复里的「复制代码」
 2. 插件 0.8 秒内收到，读文件路径 → 弹确认框 → 点 **Allow**，文件就在项目里了
 
-**路径从哪来**（0.1.3 起四种都认，按优先级从上往下）：
+**注意网页「复制代码」按钮的实际行为**：它复制的是**纯代码**，没有 ```` ``` ```` 围栏，也没有代码块上面那行文件名。0.1.3 之前这种最常见的复制方式会被静默丢掉（已实测复现），0.1.4 起整段裸代码也能接住：按代码内容猜语言、弹框让你填路径（预填 `src/snippet.cpp`），确认后写入。
+
+**路径从哪来**（0.1.4 起五种都认，按优先级从上往下）：
 
 | 写法 | 例子 |
 | --- | --- |
@@ -125,6 +127,7 @@ int main() { return 0; }
 | 原生标记 | `<<<FILE: src/main.cpp>>>` … `<<<END>>>` |
 | 代码块**上一行**单独写文件名 | `**src/main.cpp**`、`### src/main.cpp`、`File: src/main.cpp`、`文件：src/main.cpp` |
 | 代码块**第一行**是路径注释 | `// path: src/main.cpp`、`# file: tools/run.py` |
+| 整段就是裸代码（网页「复制代码」按钮） | 没有围栏也没有文件名，插件按内容猜语言后问你路径 |
 
 四种都没有的话，会弹一个小输入框让你手填，预填的是按语言猜出来的名字（比如 `src/snippet.cpp`）；不想写就点 Cancel，这段代码不会被写进任何地方。插件**永远不自己编一个文件名乱写**。
 
@@ -307,7 +310,7 @@ rm -f  ~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml
 ```
 
 它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
-不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.3.zip`。
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.4.zip`。
 
 `build.sh` 是 bash 脚本，写死了 macOS 下的 CLion 路径。**Windows 上用 Git Bash 或 WSL 跑，得先把脚本里
 `/Applications/CLion*.app` 那几行改成 `C:/Program Files/JetBrains/CLion 2026.2` 这类路径**；如果你不打算改代码，

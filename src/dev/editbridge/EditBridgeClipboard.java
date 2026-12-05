@@ -89,7 +89,9 @@ final class EditBridgeClipboard {
     }
 
     private static void handle(String text) {
-        List<EditBridgeParser.Block> blocks = EditBridgeParser.parseBlocks(text);
+        // parseClipboard 比 parseBlocks 多一条兜底：网页「复制代码」按钮给的是裸代码，
+        // 没有 ``` 围栏、也没有路径行，整段就是这个文件的全部内容
+        List<EditBridgeParser.Block> blocks = EditBridgeParser.parseClipboard(text);
         if (blocks.isEmpty()) {
             // 剪贴板里根本没有代码块，安静地忽略：用户只是在复制别的东西
             return;

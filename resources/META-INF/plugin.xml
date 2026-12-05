@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.editbridge.bridge</id>
     <name>EditBridge</name>
-    <version>0.1.3</version>
+    <version>0.1.4</version>
     <vendor>EditBridge</vendor>
 
     <description><![CDATA[
@@ -12,7 +12,7 @@
     <ul>
       <li>HTTP API: /context, /write, /edit, /append, /read, /lines, /tree, /open</li>
       <li>Paste area: replies from Doubao, ChatGPT, Claude or any other AI are parsed into multiple files</li>
-      <li>Clipboard watch (off by default): copy a code block on any web AI page and it lands in your project. The path is read from the fence (<code>```cpp path=src/a.cpp</code>), from the line right above the block (<code>**src/a.cpp**</code>, <code>File: src/a.cpp</code>, <code>// path: src/a.cpp</code>), or you are asked to type one</li>
+      <li>Clipboard watch (off by default): copy a code block on any web AI page and it lands in your project. The path is read from the fence (<code>```cpp path=src/a.cpp</code>), from the line right above the block (<code>**src/a.cpp**</code>, <code>File: src/a.cpp</code>, <code>// path: src/a.cpp</code>), or you are asked to type one. Bare code copied with a web AI's "Copy code" button (no fence at all) is caught too</li>
       <li>Token check, outside-project guard, configurable port</li>
       <li>macOS, Windows and Linux (outside macOS the native confirmation dialog is used by default)</li>
     </ul>
@@ -20,6 +20,11 @@
   ]]></description>
 
     <change-notes><![CDATA[
+    <p><b>0.1.4</b></p>
+    <ul>
+      <li>Fixed the most common case of all: the "Copy code" button on ChatGPT / Claude / DeepSeek copies bare code — no <code>```</code> fence, no filename line. That text used to be silently dropped. Now it is caught, the language is guessed from the code itself, and you are asked for a path (pre-filled, e.g. <code>src/snippet.cpp</code>).</li>
+      <li>Chat text, logs and news still never trigger it: bare text must look like code (2+ lines or 30+ chars and real code characters) before anything happens.</li>
+    </ul>
     <p><b>0.1.3</b></p>
     <ul>
       <li>Clipboard watch now finds the file path the way real AI answers write it: a standalone line right above the code block (<code>**src/main.cpp**</code>, <code>### src/main.cpp</code>, <code>File: src/main.cpp</code>, <code>// path: src/main.cpp</code>, <code>文件：src/main.cpp</code>). Before this, most ChatGPT / Claude "Copy code" results were silently dropped because the fence had no path.</li>
