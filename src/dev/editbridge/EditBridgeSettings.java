@@ -46,6 +46,13 @@ public class EditBridgeSettings implements PersistentStateComponent<EditBridgeSe
          * 默认关闭——它会替用户盯着剪贴板，属于需要用户明确点头的能力。
          */
         public boolean clipboardWatch = false;
+
+        /**
+         * 剪贴板里的代码块没写路径时，是否弹输入框让用户手填。
+         * 默认开启：ChatGPT / Claude 的「复制代码」按钮经常不带文件名，
+         * 直接丢掉太浪费，问一句更实在。关掉后这类代码块一律静默跳过。
+         */
+        public boolean promptMissingPath = true;
     }
 
     private Data data = new Data();

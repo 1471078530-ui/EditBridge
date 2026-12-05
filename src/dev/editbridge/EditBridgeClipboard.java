@@ -7,6 +7,7 @@ import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,8 +19,10 @@ import java.util.List;
  * 用户点了网页上的「复制代码」，插件立刻收到，解析出文件、弹确认框、写进项目。
  *
  * 安全约束（沿用整个插件的底线）：
- *   1. 只有剪贴板里出现了带路径的代码块（```cpp path=src/xxx.cpp 或 <<<FILE: xxx>>>）才动作，
+ *   1. 只处理剪贴板里的 Markdown 代码块（```…```）和 <<<FILE: xxx>>> 块，
  *      复制普通文字、日志、聊天记录一律忽略；这条规则天然挡掉绝大多数误触发。
+ *      路径优先从围栏信息、代码块上一行（**src/main.cpp** 这类）里读；
+ *      实在没有，就在设置允许时弹一个小输入框让用户手填，绝不自行猜一个名字乱写。
  *   2. 新文件照样走 EditBridgeGuard.confirmCreate，不点 Allow 不落盘。
  *   3. 默认关闭，用户自己开。
  */
@@ -86,18 +89,43 @@ final class EditBridgeClipboard {
     }
 
     private static void handle(String text) {
-        List<EditBridgeParser.Block> blocks = EditBridgeParser.parse(text);
+        List<EditBridgeParser.Block> blocks = EditBridgeParser.parseBlocks(text);
         if (blocks.isEmpty()) {
-            // 没有带路径的代码块，安静地忽略：用户只是在复制别的东西
+            // 剪贴板里根本没有代码块，安静地忽略：用户只是在复制别的东西
             return;
         }
         Project project = EditBridgeFileOps.findProject("");
         if (project == null) {
-            EditBridgeServer.log("剪贴板里发现了 " + blocks.size() + " 个文件，但没有打开的项目，忽略");
+            EditBridgeServer.log("剪贴板里发现了 " + blocks.size() + " 个代码块，但没有打开的项目，忽略");
             return;
         }
-        EditBridgeServer.log("剪贴板检测到 " + blocks.size() + " 个待写入文件，开始询问");
+
+        // 先补路径：认不出来的块，按设置决定是问用户还是直接跳过
+        List<EditBridgeParser.Block> ready = new ArrayList<>();
+        boolean prompt = EditBridgeSettings.getInstance().d().promptMissingPath;
         for (EditBridgeParser.Block block : blocks) {
+            if (block.path != null) {
+                ready.add(block);
+                continue;
+            }
+            if (!prompt) {
+                EditBridgeServer.log("剪贴板里有一段代码没有路径，按设置直接跳过（" + block.content.length() + " 字符）");
+                continue;
+            }
+            EditBridgeServer.log("剪贴板里有一段代码没有路径，弹框让用户手填（语言：" + block.lang + "）");
+            String path = EditBridgeGuard.askPath(project, EditBridgeParser.guessPath(block.lang));
+            if (path == null) {
+                continue;
+            }
+            ready.add(new EditBridgeParser.Block(path, block.content, block.lang));
+            EditBridgeServer.log("用户手填路径：" + path);
+        }
+        if (ready.isEmpty()) {
+            return;
+        }
+
+        EditBridgeServer.log("剪贴板检测到 " + ready.size() + " 个待写入文件，开始询问");
+        for (EditBridgeParser.Block block : ready) {
             try {
                 String written = EditBridgeFileOps.write(project, block.path, block.content, true);
                 EditBridgeServer.log("剪贴板写入 " + written + "（" + block.content.length() + " 字符）");

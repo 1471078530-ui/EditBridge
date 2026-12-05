@@ -2,6 +2,7 @@ package dev.editbridge;
 
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.ui.InputValidator;
 import com.intellij.openapi.ui.Messages;
 
 import java.util.List;
@@ -48,6 +49,57 @@ final class EditBridgeGuard {
         return Messages.showYesNoDialog(project, message,
                 "EditBridge · Create new files", "Allow", "Don't create", Messages.getQuestionIcon()) == Messages.YES
                 ? EditBridgeConfirmDialog.ALLOW : EditBridgeConfirmDialog.DENY;
+    }
+
+    /**
+     * 剪贴板里的代码块没有路径时，问用户这段代码该写到哪。
+     * 返回 null 表示用户取消（那就什么都不写）。
+     * 这个框永远不阻塞自动流程超过一会：它是模态的，用户不回答就不往下走，符合“不猜路径”的底线。
+     */
+    static String askPath(Project project, String guess) {
+        final String[] out = {null};
+        Runnable show = () -> {
+            try {
+                String v = Messages.showInputDialog(project,
+                        "The clipboard has a code block with no file path.\n"
+                                + "Type where it should go, relative to the project root.\n"
+                                + "Leave it empty and click Cancel to ignore it.",
+                        "EditBridge · Where should this code go?",
+                        Messages.getQuestionIcon(),
+                        guess,
+                        new InputValidator() {
+                            @Override
+                            public boolean checkInput(String input) {
+                                // 允许在输入过程中暂时不合法，只在确认时严格校验
+                                return true;
+                            }
+
+                            @Override
+                            public boolean canClose(String input) {
+                                return EditBridgeParser.looksLikePath(input);
+                            }
+                        });
+                out[0] = v == null ? null : v.trim();
+            } catch (Throwable t) {
+                EditBridgeServer.log("询问文件路径的输入框失败：" + t);
+                out[0] = null;
+            }
+        };
+        try {
+            if (ApplicationManager.getApplication().isDispatchThread()) {
+                show.run();
+            } else {
+                ApplicationManager.getApplication().invokeAndWait(show);
+            }
+        } catch (Throwable t) {
+            EditBridgeServer.log("询问文件路径失败，按取消处理：" + t);
+            return null;
+        }
+        if (out[0] == null || out[0].isEmpty()) {
+            EditBridgeServer.log("用户取消了手填路径，这段代码不写入");
+            return null;
+        }
+        return out[0];
     }
 
     /**

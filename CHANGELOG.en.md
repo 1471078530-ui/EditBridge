@@ -1,7 +1,27 @@
 # EditBridge Changelog
 
-Current version: 0.1.2
+Current version: 0.1.3
 Date: 2026-12-05
+
+---
+
+## 0.1.3: it actually catches what a web AI gives you
+
+Date: 2026-12-05
+
+**Why**: 0.1.2 shipped clipboard watch and then tripped over its own first step. Paste what ChatGPT or Claude's "Copy code" button produces and the plugin stayed silent — the parser only accepted a `path=` inside the fence or a `<<<FILE:>>>` marker, and the copy button output carries **no path at all**. The filename normally sits on the line above the block. The channel worked; the door was shut.
+
+**What changed**
+
+- **Three more real-world path styles are recognised.** Besides `path=` in the fence: a standalone filename line right above the block (`**src/main.cpp**`, `### src/main.cpp`, `File: src/main.cpp`, `文件：src/main.cpp`), and a path comment as the first line inside the block (`// path: src/main.cpp`, `# file: tools/run.py` — that line is stripped and never lands in the file).
+- **If there really is no path, you get asked.** A small prompt, pre-filled with a name guessed from the language (cpp → `src/snippet.cpp`, py → `src/snippet.py`, plus java/js/ts/html/css and more). Cancel writes nothing. The plugin never invents a filename on its own.
+- **New setting "Ask me for a path when the clipboard block has none"**, on by default. Turn it off to go back to silently skipping.
+- **Stricter path detection**: URLs, absolute paths and anything containing `..` are rejected, and nearby text is only consulted when the block itself looks like code (2+ lines or long enough), so copying a chat message will not pop a dialog.
+- Parser split into `parseBlocks()` (every block, path may be null) and `parse()` (path required); the paste panel and the HTTP API behave exactly as before.
+
+**Verified**: 12 parser cases (bold filename, heading style, `File:` prefix, Chinese label, path comment, fenced `path=`, native marker, short and long path-less blocks, plain chat text, a URL as a decoy, an explanatory line above the block) all behave as intended; on the real machine, copying `**src/claude_style.cpp**` plus a code block logged `剪贴板检测到 1 个待写入文件 → 用户允许创建 1 个新文件 → 剪贴板写入 src/claude_style.cpp`, and the file landed and opened in the editor.
+
+**Cost**: one more setting, on by default — copying a path-less block will prompt once. Turn it off if that is too chatty.
 
 ---
 

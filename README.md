@@ -14,7 +14,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 1. CLion → `Settings`（macOS 快捷键 ⌘,；Windows / Linux 是 `Ctrl+Alt+S`）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
-3. 选 `editbridge-plugin-0.1.2.zip`
+3. 选 `editbridge-plugin-0.1.3.zip`
 4. 重启 CLion
 
 安装目录（装错版本时可以去这里手动清）：
@@ -48,7 +48,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ```bash
 curl http://127.0.0.1:7788/ping
-# {"ok":true,"name":"EditBridge","version":"0.1.2","port":7788,"projects":["你的项目名"]}
+# {"ok":true,"name":"EditBridge","version":"0.1.3","port":7788,"projects":["你的项目名"]}
 ```
 
 服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。
@@ -114,11 +114,21 @@ int main() { return 0; }
 
 打开 `Settings → Tools → EditBridge → 监听剪贴板`（默认关闭），之后：
 
-1. 在任何 AI 网页上，让它在代码块里带上路径：```` ```cpp path=src/main.cpp ````
-2. 点它回复里的「复制代码」
-3. 插件 0.8 秒内收到，弹出确认框，点 **Allow**，文件就在项目里了
+1. 在任何 AI 网页上点它回复里的「复制代码」
+2. 插件 0.8 秒内收到，读文件路径 → 弹确认框 → 点 **Allow**，文件就在项目里了
 
-它会忽略没带路径的代码块、普通聊天文字、日志、图片，所以复制别的东西不会乱弹窗。同一段内容只处理一次。手机上的 AI App 不行——剪贴板不在这台电脑上。
+**路径从哪来**（0.1.3 起四种都认，按优先级从上往下）：
+
+| 写法 | 例子 |
+| --- | --- |
+| 围栏里带 `path=` | ```` ```cpp path=src/main.cpp ```` |
+| 原生标记 | `<<<FILE: src/main.cpp>>>` … `<<<END>>>` |
+| 代码块**上一行**单独写文件名 | `**src/main.cpp**`、`### src/main.cpp`、`File: src/main.cpp`、`文件：src/main.cpp` |
+| 代码块**第一行**是路径注释 | `// path: src/main.cpp`、`# file: tools/run.py` |
+
+四种都没有的话，会弹一个小输入框让你手填，预填的是按语言猜出来的名字（比如 `src/snippet.cpp`）；不想写就点 Cancel，这段代码不会被写进任何地方。插件**永远不自己编一个文件名乱写**。
+
+普通聊天文字、日志、图片、网址一律忽略，所以复制别的东西不会乱弹窗。同一段内容只处理一次。手机上的 AI App 不行——剪贴板不在这台电脑上。
 
 ### 用法 B：让 AI 直接调接口（不复制代码）
 
@@ -238,7 +248,8 @@ macOS 上弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过�
 | 要求携带访问令牌 | 关 | 开启后请求要带 `X-EditBridge-Token` 头或 `?token=` |
 | 允许写入项目目录以外的路径 | 关 | 开启后可以用绝对路径写到任意位置，慎用 |
 | 用系统原生确认框 | macOS 关、其它开 | 关掉就用自绘卡片；Windows / Linux 上建议保持开启 |
-| 监听剪贴板 | 关 | 网页版 AI 复制带路径的代码块后自动写入项目，仍会弹确认框 |
+| 监听剪贴板 | 关 | 网页版 AI 复制代码块后自动写入项目，仍会弹确认框 |
+| 没写文件名时弹框问路径 | 开 | 关掉后，认不出路径的代码块直接跳过，不打扰 |
 
 设置文件位置：
 
@@ -296,7 +307,7 @@ rm -f  ~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml
 ```
 
 它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
-不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.2.zip`。
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.3.zip`。
 
 `build.sh` 是 bash 脚本，写死了 macOS 下的 CLion 路径。**Windows 上用 Git Bash 或 WSL 跑，得先把脚本里
 `/Applications/CLion*.app` 那几行改成 `C:/Program Files/JetBrains/CLion 2026.2` 这类路径**；如果你不打算改代码，

@@ -27,6 +27,7 @@ public class EditBridgeSettingsPage implements Configurable {
     private JBCheckBox allowOutsideBox;
     private JBCheckBox nativeDialogBox;
     private JBCheckBox clipboardWatchBox;
+    private JBCheckBox promptMissingPathBox;
     private JBTextField tokenField;
 
     @Override
@@ -79,6 +80,10 @@ public class EditBridgeSettingsPage implements Configurable {
         root.add(clipboardWatchBox, gc);
 
         gc.gridy++;
+        promptMissingPathBox = new JBCheckBox("剪贴板代码块没写文件名时，弹框让我手填路径（关掉则直接跳过）");
+        root.add(promptMissingPathBox, gc);
+
+        gc.gridy++;
         requireTokenBox = new JBCheckBox("要求请求携带访问令牌");
         root.add(requireTokenBox, gc);
 
@@ -124,6 +129,7 @@ public class EditBridgeSettingsPage implements Configurable {
                 || allowOutsideBox.isSelected() != d.allowOutsideProject
                 || nativeDialogBox.isSelected() != d.nativeDialog
                 || clipboardWatchBox.isSelected() != d.clipboardWatch
+                || promptMissingPathBox.isSelected() != d.promptMissingPath
                 || requireTokenBox.isSelected() != d.requireToken
                 || !tokenField.getText().trim().equals(d.token);
     }
@@ -140,6 +146,7 @@ public class EditBridgeSettingsPage implements Configurable {
         d.allowOutsideProject = allowOutsideBox.isSelected();
         d.nativeDialog = nativeDialogBox.isSelected();
         d.clipboardWatch = clipboardWatchBox.isSelected();
+        d.promptMissingPath = promptMissingPathBox.isSelected();
         d.requireToken = requireTokenBox.isSelected();
         d.token = tokenField.getText().trim();
         if (EditBridgeServer.isRunning() && oldPort != d.port) {
@@ -159,6 +166,7 @@ public class EditBridgeSettingsPage implements Configurable {
             allowOverwriteBox.setSelected(d.allowOverwrite);
             nativeDialogBox.setSelected(d.nativeDialog);
             clipboardWatchBox.setSelected(d.clipboardWatch);
+            promptMissingPathBox.setSelected(d.promptMissingPath);
             requireTokenBox.setSelected(d.requireToken);
             tokenField.setText(d.token);
         }
