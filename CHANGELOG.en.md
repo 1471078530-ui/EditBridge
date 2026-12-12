@@ -1,6 +1,6 @@
 # EditBridge Changelog
 
-Current version: 0.1.7
+Current version: 0.1.7 (Blender add-on 0.1.1)
 Date: 2026-12-12
 
 > Blender is now driven, not just detected. Roadmap: [PROJECT_STATUS.md](PROJECT_STATUS.md).
@@ -24,7 +24,33 @@ Verified end to end on macOS 26.3 + Blender 4.5.17 + CLion 2026.2: 16 commands b
 
 Known limits: no real-time two-way sync, no auto-reconnect, and Windows / Linux are implemented but not tested on real hardware.
 
+The editor card first said "AI is generating a 3D model". It was wrong: the editor should talk about code, Blender is the one building a 3D model. It now reads "AI is generating code", with `blender · cmd · project` on the second line saying where the command actually went.
+
+### After 0.1.7: add-on 0.1.1, security and stability pass (BLENDER-003)
+
+No new features, just tightening the transport layer:
+
+- **P0**: the whole body of `_pump` is now inside `try`. A `bpy.app.timers` callback that raises gets the timer silently unregistered by Blender — after that every `/exec` hangs until timeout and only a restart fixes it. Nothing escapes the callback now.
+- **P1**: request bodies are capped at 1 MB; a larger `Content-Length` gets `413` instead of being read on the sender's word.
+- **P1**: before rendering, the overlay says "Rendering 3D view / the window will freeze for a moment, don't force-quit". Synchronous rendering is how Blender works; this only stops people from killing the process thinking it crashed.
+- **P2**: token comparison uses `hmac.compare_digest`; new tokens are 32 hex chars; `~/.editbridge` is `0700`; if the token file cannot be written the add-on prints a warning with the path instead of silently falling back to an in-memory token the IDE can never match.
+- **P3**: `status` reports `busy` from `overlay.is_busy()` (same source as `/ping`); the version lives in `ADDON_VERSION` (0.1.1) instead of two hard-coded strings.
+
+Two files come with it: `blender-addon/test_security.py` (22 checks, repeatable) and `blender-addon/BLENDER-003.md` (findings, fixes, results).
+
+Verified: 22/22 pass (4 auth checks return 401, 4 body checks return 400/413, 4 path checks return 400, five commands in a row all succeed and `status` still answers afterwards). P0 was tested separately by replacing the overlay calls with functions that always raise — `_pump` still returned and the next command still ran.
+
+Not in this version: paths are still not confined to the project root (needs a protocol change, left for BLENDER-004), and rendering still blocks the main thread (it just says so now).
+
 ---
+
+## 0.1.6: answer only "is it installed?"
+
+`GET /blender/status` reads `Blender.app/Contents/Info.plist` and the first bytes of the Mach-O header, and reports `installed` / `version` / `executablePath` / `architecture` (arm64 / x86_64 / universal) / `running`, with status `NOT_FOUND` / `FOUND` / `READY` / `ERROR`.
+
+This version deliberately does nothing else: no Blender process is started, nothing is downloaded, nothing is installed, no disk is scanned, no user config is touched. Finding Blender is not the same as connecting to it, so it never claims CONNECTED.
+
+`GET` only; anything else gets `405` with `Allow: GET`.
 
 ## 0.1.5: a legal door for the browser extension
 
@@ -209,6 +235,8 @@ Date: 2026-12-05
 - **Primarily built for CLion.** It uses only general platform APIs, but PyCharm, IntelliJ IDEA, WebStorm and other JetBrains IDEs have not been fully tested — they may work, or may differ in UI or API behaviour
 - The browser extension has only been loaded in Chrome; Firefox / Edge / Safari are unverified
 - "Content preview" and "multi-file selection" in the dialog are not implemented
+- The Blender add-on has only been run on Blender 4.5.17 LTS / macOS arm64; Windows / Linux are untested on real hardware
+- Rendering is synchronous, so the Blender window freezes while it runs; paths are not yet confined to the project root
 
 ---
 
@@ -224,3 +252,4 @@ This section is for people modifying the code; ordinary use does not require it.
 | Per-pixel window transparency on macOS | Setting it has no effect; the window still renders as a black rectangle |
 | Leaving a margin on an opaque window for a shadow | Always shows a rectangle that does not match the real background; clip to rounded corners instead |
 | First show of a full-screen window | Blocks the UI thread for about a second; the animation drops to three frames |
+| An exception in a timer callback | Blender unregisters the timer silently, so every later command hangs until timeout. Wrap the whole body in `try` |
