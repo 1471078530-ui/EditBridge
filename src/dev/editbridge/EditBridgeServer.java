@@ -241,6 +241,12 @@ public final class EditBridgeServer {
 
                 // BLENDER-001：只检测，不连接。没有装也返回 200 + NOT_FOUND，不让调用方拿到异常
                 if (path.equals("/blender/status")) {
+                    // 只读接口，只认 GET。POST / PUT / DELETE 一律 405，并用 Allow 头告知允许的方法
+                    if (!"GET".equalsIgnoreCase(method)) {
+                        ex.getResponseHeaders().set("Allow", "GET");
+                        send(ex, 405, "{\"ok\":false,\"error\":\"/blender/status 只接受 GET\"}");
+                        return;
+                    }
                     send(ex, 200, BlenderDetector.json(query(ex).getOrDefault("path", "")));
                     return;
                 }
