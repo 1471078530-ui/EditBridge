@@ -1,9 +1,28 @@
 # EditBridge Changelog
 
-Current version: 0.1.5
+Current version: 0.1.7
 Date: 2026-12-12
 
-> Development has resumed; 0.1.6 is about editing existing files. Roadmap: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> Blender is now driven, not just detected. Roadmap: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
+---
+
+## 0.1.7: Blender goes from "detected" to "driven"
+
+New module `blender-addon/editbridge_blender` (pure Python, standard library only):
+
+- loopback-only HTTP endpoint on `127.0.0.1:9877`; shared token at `~/.editbridge/blender_token` (mode 600), read by both sides, so nothing to configure
+- fixed command whitelist: `ping`, `status`, `clear`, `add_part`, `move`, `recolor`, `camera`, `view_camera`, `light`, `world`, `render`, `save`. No arbitrary Python execution
+- commands are pumped one per timer tick, so parts appear one at a time instead of all at once
+- viewport overlay: amber spinner while building, blue check when done, fades by itself
+- `render` and `save` accept absolute paths only, and the parent directory must exist (blocks `../` traversal)
+- cleanup only removes objects it created (the `eb_` prefix), never the user's own scene
+
+Server side: `GET /blender/ping` and `POST /blender/exec`. Both proxy to the add-on. While a command runs, the editor shows the same frosted-glass card used for file writes — "AI is generating a 3D model", turning blue with "Done" on the final command.
+
+Verified end to end on macOS 26.3 + Blender 4.5.17 + CLion 2026.2: 16 commands built a robot, rendered in 23 s with 56 MB peak memory.
+
+Known limits: no real-time two-way sync, no auto-reconnect, and Windows / Linux are implemented but not tested on real hardware.
 
 ---
 
