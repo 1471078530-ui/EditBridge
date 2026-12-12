@@ -1,181 +1,186 @@
 package dev.editbridge;
 
-import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.editor.Editor;
-import com.intellij.openapi.fileEditor.FileEditorManager;
-import com.intellij.openapi.project.Project;
-import com.intellij.ui.JBColor;
+import com.intellij.openapi.ui.popup.JBPopup;
+import com.intellij.openapi.ui.popup.JBPopupFactory;
+import com.intellij.ui.ColorUtil;
 import com.intellij.util.ui.JBUI;
+import com.intellij.util.ui.UIUtil;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 
 /**
- * 编辑器里那块浮层卡片：进度条 + 一句状态。
- * <p>
- * 两条用途各不相同：
- * - 写文件时（{@link #show(Editor, String)}）只是告知「要动了」；
- * - 转发 Blender 时（{@link #show(Editor, String, String)}）带副标题，
- *   用来说明这条指令其实发给了谁（blender · cmd · 项目名）。
- * <p>
- * 完成时调 {@link #finish(String)}：标题和进度条一起变蓝、进度满格，
- * 1.4 秒后自己收起来，不需要用户点任何东西。
+ * 写入时浮在编辑器上的一小块"毛玻璃"卡片。
+ * 半透明、圆角、细边，底下代码能透出来；带一条进度线。
+ * 任何一步失败都静默降级，不影响写文件本身。
+ *
+ * 现在也用来说 Blender 的进度：标题可以换，完成后变蓝再自己收起来。
  */
 public final class EditBridgeOverlay {
 
-    /** 进行中的绿色，和剪贴板卡片保持一致 */
-    private static final Color RUNNING = new Color(64, 190, 130);
-    /** 完成态的蓝 */
-    private static final Color DONE = new Color(59, 130, 246);
-
-    private static final int CARD_WIDTH = 280;
-    private static final int CARD_HEIGHT = 76;
-
-    private final JWindow window;
+    private final JBPopup popup;
     private final GlassCard card;
 
-    private EditBridgeOverlay(JWindow window, GlassCard card) {
-        this.window = window;
+    private EditBridgeOverlay(JBPopup popup, GlassCard card) {
+        this.popup = popup;
         this.card = card;
     }
 
-    /** 单行卡片：写文件时的旧用法 */
-    public static EditBridgeOverlay show(Editor editor, String title) {
-        return show(editor, title, null);
+    /** 写入文件时用：标题固定，副标题是文件名。 */
+    public static EditBridgeOverlay show(Editor editor, String fileName) {
+        return show(editor, "正在展开代码", fileName);
     }
 
-    /**
-     * 带副标题的卡片。
-     *
-     * @param editor 当前编辑器，用来算卡片位置；可能在切换文件后已经失效
-     * @param title  主标题，比如「AI 正在生成代码中」
-     * @param detail 副标题，比如「blender · add_part · cleon_demo」；可以传 null
-     */
+    /** 自定义标题和副标题；失败返回 null。 */
     public static EditBridgeOverlay show(Editor editor, String title, String detail) {
-        if (editor == null || editor.isDisposed()) {
+        try {
+            if (editor == null || editor.isDisposed()) {
+                return null;
+            }
+            GlassCard card = new GlassCard(title, detail);
+            JBPopup popup = JBPopupFactory.getInstance()
+                    .createComponentPopupBuilder(card, null)
+                    .setRequestFocus(false)
+                    .setFocusable(false)
+                    .setResizable(false)
+                    .setMovable(false)
+                    .setCancelOnClickOutside(false)
+                    .setCancelKeyEnabled(false)
+                    .setShowShadow(false)
+                    .createPopup();
+            popup.showInCenterOf(editor.getContentComponent());
+            EditBridgeServer.log("毛玻璃浮层已显示：" + title);
+            return new EditBridgeOverlay(popup, card);
+        } catch (Throwable t) {
+            EditBridgeServer.log("浮层创建失败：" + t);
             return null;
         }
-        JWindow win = new JWindow();
-        GlassCard card = new GlassCard(title, detail);
-        win.setContentPane(card);
-        win.setBackground(new Color(0, 0, 0, 0));
-
-        // 卡片挂在编辑区正中偏下一点，避免压住光标所在行
-        Point pt = editor.getContentComponent().getLocationOnScreen();
-        Dimension size = editor.getContentComponent().getSize();
-        int x = pt.x + (size.width - CARD_WIDTH) / 2;
-        int y = pt.y + Math.max(0, size.height / 2 - CARD_HEIGHT);
-        win.setBounds(x, y, CARD_WIDTH, CARD_HEIGHT);
-        win.setAlwaysOnTop(true);
-        win.setVisible(true);
-        return new EditBridgeOverlay(win, card);
     }
 
-    /** 把进度条推到某个比例（0~1），只在「还在进行」时有意义 */
-    public void setProgress(double ratio) {
-        SwingUtilities.invokeLater(() -> card.setProgress(ratio));
+    /** 0~1 的进度 */
+    public void setProgress(double progress) {
+        try {
+            card.setProgress(progress);
+        } catch (Throwable ignored) {
+        }
     }
 
-    /**
-     * 收尾：标题换成结果、进度条变蓝满格，1.4 秒后自动关闭。
-     * 失败时也走这里，只是文案不同——让用户明确看到「没成」。
-     */
+    /** 切到"完成"：进度条满、变蓝、换标题，1.4 秒后自动收起来。 */
     public void finish(String title) {
-        SwingUtilities.invokeLater(() -> {
-            card.done(title);
+        try {
+            card.setDone(title);
             Timer t = new Timer(1400, e -> close());
             t.setRepeats(false);
             t.start();
-        });
+        } catch (Throwable ignored) {
+        }
     }
 
-    /** 立刻收起（比如用户按了 Esc，或者卡片已经过期） */
     public void close() {
-        SwingUtilities.invokeLater(() -> {
-            window.setVisible(false);
-            window.dispose();
-        });
+        try {
+            popup.cancel();
+        } catch (Throwable ignored) {
+        }
     }
 
-    /** 毛玻璃卡片本体：圆角、半透明底、一行标题 + 一行副标题 + 一条进度 */
-    private static final class GlassCard extends JComponent {
-        private final String title;
-        private String detail;
-        private double progress = 0.15;
-        private boolean done;
-        private Color tint = RUNNING;
+    // ---------------- 毛玻璃卡片本体 ----------------
+
+    private static class GlassCard extends JComponent {
+
+        private String title;
+        private final String detail;
+        private double progress = 0;
+        private boolean done = false;
 
         GlassCard(String title, String detail) {
             this.title = title;
             this.detail = detail;
             setOpaque(false);
+            setPreferredSize(new Dimension(JBUI.scale(300), JBUI.scale(78)));
         }
 
-        void setProgress(double ratio) {
-            this.progress = Math.max(0, Math.min(1, ratio));
+        void setProgress(double p) {
+            this.progress = Math.max(0, Math.min(1, p));
             repaint();
         }
 
-        void done(String newTitle) {
-            this.detail = newTitle;
+        void setDone(String newTitle) {
+            this.title = newTitle;
             this.done = true;
             this.progress = 1.0;
-            this.tint = DONE;
             repaint();
         }
 
         @Override
-        protected void paintComponent(Graphics g0) {
-            Graphics2D g = (Graphics2D) g0.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-            // 底：半透明圆角矩形，模拟毛玻璃
-            g.setColor(new Color(28, 28, 30, 236));
-            g.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 14, 14));
-            g.setColor(new Color(255, 255, 255, 26));
-            g.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1, getHeight() - 1, 14, 14));
+                int w = getWidth();
+                int h = getHeight();
+                float radius = JBUI.scale(16f);
+                boolean dark = ColorUtil.isDark(UIUtil.getPanelBackground());
 
-            g.setColor(new Color(232, 232, 236));
-            g.setFont(getFont().deriveFont(Font.BOLD, 13f));
-            g.drawString(title, 14, 24);
+                // 1) 毛玻璃底：几层极淡的白/黑叠起来，模拟"磨砂透光"
+                RoundRectangle2D body = new RoundRectangle2D.Float(1, 1, w - 2, h - 2, radius, radius);
+                if (dark) {
+                    g2.setColor(new Color(255, 255, 255, 22));
+                    g2.fill(body);
+                    g2.setColor(new Color(255, 255, 255, 12));
+                    g2.fill(new RoundRectangle2D.Float(1, 1, w - 2, (h - 2) * 0.55f, radius, radius));
+                } else {
+                    g2.setColor(new Color(255, 255, 255, 190));
+                    g2.fill(body);
+                    g2.setColor(new Color(255, 255, 255, 120));
+                    g2.fill(new RoundRectangle2D.Float(1, 1, w - 2, (h - 2) * 0.55f, radius, radius));
+                }
 
-            if (detail != null && !detail.isEmpty()) {
-                g.setColor(done ? new Color(147, 197, 253) : new Color(150, 150, 156));
-                g.setFont(getFont().deriveFont(11f));
-                g.drawString(detail, 14, 40);
+                // 2) 细边，让边缘有一点玻璃的"厚度感"
+                g2.setStroke(new BasicStroke(JBUI.scale(1f)));
+                g2.setColor(dark ? new Color(255, 255, 255, 34) : new Color(0, 0, 0, 20));
+                g2.draw(body);
+
+                // 3) 文字
+                Color fg = UIUtil.getLabelForeground();
+                int left = JBUI.scale(18);
+                int top = JBUI.scale(20);
+
+                g2.setFont(getFont().deriveFont(Font.BOLD, JBUI.scale(12.5f)));
+                g2.setColor(done
+                        ? new Color(59, 130, 246, 240)
+                        : new Color(fg.getRed(), fg.getGreen(), fg.getBlue(), 235));
+                g2.drawString(title, left, top);
+
+                g2.setFont(getFont().deriveFont(Font.PLAIN, JBUI.scale(11f)));
+                g2.setColor(new Color(fg.getRed(), fg.getGreen(), fg.getBlue(), 150));
+                String shown = detail == null ? "" : detail;
+                if (shown.length() > 34) {
+                    shown = "…" + shown.substring(shown.length() - 33);
+                }
+                g2.drawString(shown, left, top + JBUI.scale(18));
+
+                // 4) 进度线：完成时整条变蓝
+                int barY = h - JBUI.scale(16);
+                int barX = left;
+                int barW = w - left * 2;
+                int barH = JBUI.scale(3);
+                g2.setColor(dark ? new Color(255, 255, 255, 30) : new Color(0, 0, 0, 24));
+                g2.fill(new RoundRectangle2D.Float(barX, barY, barW, barH, barH, barH));
+
+                int filled = done ? barW : (int) (barW * progress);
+                if (filled > 0) {
+                    g2.setColor(done
+                            ? new Color(59, 130, 246, 220)
+                            : new Color(56, 217, 169, 210));
+                    g2.fill(new RoundRectangle2D.Float(barX, barY, Math.max(filled, barH), barH, barH, barH));
+                }
+            } finally {
+                g2.dispose();
             }
-
-            // 进度条：底槽 + 已走部分
-            int barY = getHeight() - 18;
-            int barW = getWidth() - 28;
-            g.setColor(new Color(255, 255, 255, 30));
-            g.fillRoundRect(14, barY, barW, 4, 2, 2);
-            g.setColor(tint);
-            g.fillRoundRect(14, barY, (int) (barW * progress), 4, 2, 2);
-
-            g.dispose();
         }
-    }
-
-    /** 给需要「等卡片出来再转发」的调用方用：卡片有显隐动画之外的开销，留一点余量 */
-    public static void settle() {
-        try {
-            Thread.sleep(250);
-        } catch (InterruptedException ignored) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    /** 便利方法：拿当前项目的选中编辑器（没有就返回 null，调用方自己兜） */
-    public static Editor currentEditor(Project project) {
-        return FileEditorManager.getInstance(project).getSelectedTextEditor();
-    }
-
-    /** 让工具窗口获得焦点后不要抢走编辑器的焦点 */
-    public static void focusLater(Component c) {
-        ApplicationManager.getApplication().invokeLater(c::requestFocusInWindow);
     }
 }
