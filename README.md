@@ -377,3 +377,41 @@ Windows 对应位置是 `%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`。
 | CORS / 令牌策略 | `EditBridgeServer.java` 的 `prepareCors()` / `checkToken()` |
 
 想了解这些设计为什么这么做（包括卡顿、透明窗口、投影这些平台坑怎么解决的），看同目录的 `更新日志.md`。
+
+---
+
+## 十、Unreal Engine 支持（进行中，仅检测）
+
+目标是把 EditBridge 从「AI → JetBrains IDE」扩到「AI → Unreal Engine」。**目前只做完了检测，没有任何 UE 文件读写能力**，请不要按「已经能用」来理解。
+
+### 为什么不是自己写一个 UE 插件
+
+UE 5.8 起内置了 Epic 官方的 **ModelContextProtocol** 插件，5.9 默认随编辑器启动，监听 `http://127.0.0.1:8000/mcp`（端口和路径可在 `Editor Preferences → Agentic Workflows → Model Context Protocol` 改）。既然 Epic 已经维护了一座桥，再自己写一个 C++ 编辑器插件、每个引擎版本重编一次，是重复劳动。所以方向定为：EditBridge 当 MCP 客户端，去连这个官方服务。
+
+同时说清一个不会变的边界：网页版 AI 仍然连不上 `127.0.0.1`（CSP + Private Network Access），MCP 这条路只对**本机进程**（Claude Code、Codex、Cursor 之类）成立。
+
+### 怎么检测本机有没有装
+
+```bash
+python3 tools/detect_ue.py                 # 人看的报告
+python3 tools/detect_ue.py --json          # 给程序读
+python3 tools/detect_ue.py --path /某个盘/UE_5.9   # 装在自定义位置时直接指过去
+```
+
+它会查：Epic Launcher 的 `LauncherInstalled.dat`、各平台常见安装根、`Engine/Build/Build.version`（版本以这个文件为准）、以及 `UnrealEditor` 可执行文件是否真的存在。只看目录名不算数——一个叫 `UE_5.9` 的空壳目录会被判成未安装。
+
+退出码：`0` 找到目标版本并可用，`2` 未安装或版本不符，方便脚本判断。
+
+### 没有 UE 也能验证这套逻辑
+
+```bash
+python3 tools/detect_ue.py --self-test
+```
+
+在临时目录里造 4 种假安装（空壳、完整 5.9、完整 5.8、缺编辑器），断言各自的结果。不读真实安装、不要求本机有引擎，任何机器几十毫秒跑完，4/4 通过即逻辑正常。加这个自测的直接原因是：维护者的机器装不下 UE，不能让「代码对不对」也依赖一台跑得动 UE 的电脑。
+
+### 需要什么条件才能继续往前推
+
+UE 5.9 官方 macOS 开发要求：**内存最低 16 GB**（推荐 32 GB），处理器最低 M1 / M2（视渲染特性），C++ 项目需要 Xcode 26.0+，此外还要几十 GB 磁盘。
+
+**维护者的机器是 8 GB 内存的 M2，低于最低要求，装不下引擎。** 所以「检测」之后的每一步——MCP 握手、`tools/list` 返回什么、能不能安全地写 UE 项目文件——都需要在符合条件、且真的装了 5.9 的机器上验证。如果你有这样的环境，跑一遍 `detect_ue.py --json` 把结果贴到 Issue，就是当前最有用的贡献。
