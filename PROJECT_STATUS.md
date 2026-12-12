@@ -13,8 +13,8 @@ Updated: 2026-12-12 · Current version: 0.1.6 · Next: 0.1.7
 ### 一、现在是什么状态
 
 - 0.1.5 已发布：插件侧补齐 CORS 预检、Private Network Access 响应头、扩展来源强制校验令牌；新增独立模块 `editbridge-extension`（Chrome MV3）
-- 0.1.6 加 Blender 检测：`GET /blender/status` 报安装位置、版本、架构、是否在跑；只检测，不连接、不启动进程
 - 网页 AI 的代码块出现「Send to IDE」，点一下送到本地 CLion，弹确认框，你点同意才落盘
+- 0.1.6 加 Blender 检测：`GET /blender/status` 报安装位置、版本、架构、是否在跑；只检测，不连接、不启动进程
 - 剪贴板监听、粘贴写入、命令行调接口三条老路都在，行为不变
 
 ### 二、接下来做什么
@@ -33,7 +33,7 @@ Windows 从 0.1.4 起就默认走 IDE 原生确认框，去掉了对 macOS 自�
 
 UE 方向目前只做到检测。维护者的机器是 8 GB 内存的 M2，低于 UE 5.9 官方最低 16 GB，装不下引擎，所以连接那一半需要社区在能跑 5.9 的机器上验证。
 
-Blender 方向也只做到检测。维护者的机器上没有 Blender，所以连接与场景读写同样需要在真装机器的机器上验证。
+Blender 方向也只做到检测。维护者的机器上没有 Blender，所以连接与场景读写同样需要在真正装了 Blender 的机器上验证。
 
 ### 三、暂停时记下的四条顾虑，现在的处理方式
 
@@ -55,8 +55,8 @@ Last week I decided to stop at 0.1.5; the four reasons are in section 3. I'm res
 ### 1. Where it stands
 
 - 0.1.5 is out: CORS preflight, Private Network Access headers, mandatory token checks for extension origins; new standalone module `editbridge-extension` (Chrome MV3)
-- 0.1.6 adds Blender detection: `GET /blender/status` reports install path, version, architecture and whether it is running — detection only, no connection, no process started
 - Web AI code blocks get a "Send to IDE" button that hands the code to your local CLion, which then asks for confirmation — nothing is written until you approve
+- 0.1.6 adds Blender detection: `GET /blender/status` reports install path, version, architecture and whether it is running — detection only, no connection, no process started
 - Clipboard watching, paste-to-write and the command-line API all still work exactly as before
 
 ### 2. What's next
