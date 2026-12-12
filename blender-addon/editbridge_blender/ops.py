@@ -34,7 +34,7 @@ MATERIALS = {
 
 
 def _safe_dir(path):
-    """只接受绝对路径，且父目录必须已存在；否则直接拒绍。"""
+    """只接受绝对路径，且父目录必须已存在；否则直接拒绝。"""
     if not path:
         raise ValueError("路径为空")
     if not os.path.isabs(path):
