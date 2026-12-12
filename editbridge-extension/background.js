@@ -119,7 +119,7 @@ async function sendCode({ path, content, lang }) {
     if (svc.reason === 'bad-token') {
       return { ok: false, message: '令牌不对：去扩展设置里填 IDE 里显示的那个令牌' };
     }
-    return { ok: false, message: '没连上 IDE：CLion 开着吗？EditBridge 服务在跑吧？' };
+    return { ok: false, message: '没连上 IDE：CLion 开着吗？EditBridge 服务在跑吗？' };
   }
 
   const s = await getSettings();
