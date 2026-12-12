@@ -24,9 +24,12 @@ Updated: 2026-12-12 · Current version: 0.1.5 · Next: 0.1.6
 | 0.1.6 | 改已有文件：409 时二选一「替换某段（`/edit`）／追加（`/append`）」；多文件一次批量确认 | 开发中 |
 | 0.1.7 | 一键配对（IDE 面板出配对码，扩展免手抄令牌）；`/ping` 返回项目列表，扩展改成下拉选项目而不是手填 | 计划 |
 | 0.2.0 | MCP 服务，命令行 Agent 直接接入 | 计划 |
+| 0.3.0 | Unreal Engine 5.9：检测（`tools/detect_ue.py` 已完成）+ 对接编辑器自带的 MCP（`127.0.0.1:8000/mcp`） | 检测已完成，连接待验证 |
 | 待定 | Edge / Firefox 适配；确认框被抢焦点时按取消处理的老问题定位；上架商店 | 评估中 |
 
 Windows 从 0.1.4 起就默认走 IDE 原生确认框，去掉了对 macOS 自绘卡片的依赖，代码层面已无平台分支；Linux 同理。
+
+UE 方向目前只做到检测。维护者的机器是 8 GB 内存的 M2，低于 UE 5.9 官方最低 16 GB，装不下引擎，所以连接那一半需要社区在能跑 5.9 的机器上验证。
 
 ### 三、暂停时记下的四条顾虑，现在的处理方式
 
@@ -59,9 +62,12 @@ Last week I decided to stop at 0.1.5; the four reasons are in section 3. I'm res
 | 0.1.6 | Edit existing files: on 409, choose "replace a section (`/edit`)" or "append (`/append`)"; batch confirm for multiple files | In progress |
 | 0.1.7 | One-click pairing (pairing code in the IDE panel, no hand-copied token); `/ping` returns the project list so the extension can offer a dropdown | Planned |
 | 0.2.0 | MCP server for command-line agents | Planned |
+| 0.3.0 | Unreal Engine 5.9: detection (`tools/detect_ue.py`, done) + connecting to the editor's built-in MCP (`127.0.0.1:8000/mcp`) | Detection done, connection unverified |
 | TBD | Edge / Firefox support; the old "stolen focus cancels the dialog" issue; store listings | Evaluating |
 
 Windows has used the IDE's native confirmation dialog since 0.1.4 — no dependency on the macOS-styled card, no platform branches left in the code. Same for Linux.
+
+The Unreal Engine work stops at detection for now. The maintainer's machine is an 8 GB M2, below UE 5.9's official 16 GB minimum, so it cannot hold an engine — the connection half needs to be verified by the community on hardware that can run 5.9.
 
 ### 3. The four concerns I wrote down when pausing, and how they're handled now
 
