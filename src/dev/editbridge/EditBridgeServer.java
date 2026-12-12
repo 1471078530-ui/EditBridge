@@ -149,7 +149,21 @@ public final class EditBridgeServer {
             String path = ex.getRequestURI().getPath();
             String method = ex.getRequestMethod();
             try {
-                if (!checkToken(ex)) {
+                // 先处理 CORS：只有浏览器扩展能拿到跨域许可，普通网页永远拿不到
+                boolean fromExtension = prepareCors(ex);
+
+                // 预检请求：扩展放行，其他来源一律 403
+                if ("OPTIONS".equalsIgnoreCase(method)) {
+                    if (!fromExtension) {
+                        send(ex, 403, "{\"ok\":false,\"error\":\"只接受浏览器扩展的跨域请求\"}");
+                        return;
+                    }
+                    ex.sendResponseHeaders(204, -1);
+                    return;
+                }
+
+                // 来自浏览器的请求，不管用户有没有打开「要求令牌」，都必须带对令牌
+                if (!checkToken(ex, fromExtension)) {
                     send(ex, 401, "{\"ok\":false,\"error\":\"令牌错误，请带上 X-EditBridge-Token 请求头\"}");
                     return;
                 }
@@ -183,7 +197,7 @@ public final class EditBridgeServer {
                     String mode = MiniJson.str(body, "mode", "auto");
                     if ("append".equalsIgnoreCase(mode)) {
                         String appended = EditBridgeFileOps.append(project, rel, content);
-                        log("追加 " + appended + "（" + content.length() + " 字符）");
+                        log((fromExtension ? "浏览器扩展追加 " : "追加 ") + appended + "（" + content.length() + " 字符）");
                         send(ex, 200, "{\"ok\":true,\"file\":" + MiniJson.quote(appended)
                                 + ",\"chars\":" + content.length() + ",\"mode\":\"append\"}");
                         return;
@@ -197,7 +211,7 @@ public final class EditBridgeServer {
                                 + ",\"hint\":\"改已有文件请用 POST /edit（old/new 精确替换某一段），要加新代码用 /append；不要整篇重发\"}");
                         return;
                     }
-                    log("写入 " + written + "（" + content.length() + " 字符）");
+                    log((fromExtension ? "浏览器扩展写入 " : "写入 ") + written + "（" + content.length() + " 字符）");
                     send(ex, 200, "{\"ok\":true,\"file\":" + MiniJson.quote(written)
                             + ",\"chars\":" + content.length() + "}");
                     return;
@@ -332,11 +346,47 @@ public final class EditBridgeServer {
         }
     }
 
-    private static boolean checkToken(HttpExchange ex) {
-        if (!EditBridgeSettings.getInstance().d().requireToken) {
+    /** 请求来自浏览器扩展吗（chrome-extension:// 或 moz-extension://） */
+    private static boolean isExtensionOrigin(String origin) {
+        return origin != null
+                && (origin.startsWith("chrome-extension://") || origin.startsWith("moz-extension://"));
+    }
+
+    /**
+     * 给浏览器扩展放开跨域。
+     * 只回显扩展自己的 origin，普通网页（chatgpt.com 之类）永远拿不到这个头，
+     * 所以即使有人在页面上写 fetch 也过不了浏览器那一关。
+     *
+     * @return 是否是扩展发来的请求
+     */
+    private static boolean prepareCors(HttpExchange ex) {
+        String origin = ex.getRequestHeaders().getFirst("Origin");
+        if (!isExtensionOrigin(origin)) {
+            return false;
+        }
+        com.sun.net.httpserver.Headers h = ex.getResponseHeaders();
+        h.set("Access-Control-Allow-Origin", origin);
+        h.set("Vary", "Origin");
+        h.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        h.set("Access-Control-Allow-Headers", "Content-Type, X-EditBridge-Token");
+        // Chrome 从 https 页面访问本机回环地址时的第二道门槛（Private Network Access）
+        h.set("Access-Control-Allow-Private-Network", "true");
+        h.set("Access-Control-Max-Age", "600");
+        return true;
+    }
+
+    /**
+     * @param fromExtension 来自浏览器扩展的请求强制验令牌：浏览器那条路不能像本机命令行 AI 那样放开
+     */
+    private static boolean checkToken(HttpExchange ex, boolean fromExtension) {
+        String expected = EditBridgeSettings.getInstance().d().token;
+        if (!fromExtension && !EditBridgeSettings.getInstance().d().requireToken) {
             return true;
         }
-        String expected = EditBridgeSettings.getInstance().d().token;
+        if (expected == null || expected.isEmpty()) {
+            // 令牌还没生成过，等于谁都进不来；这个情况让用户去设置页点一次「重新生成」
+            return false;
+        }
         String given = ex.getRequestHeaders().getFirst("X-EditBridge-Token");
         if (given == null) {
             given = query(ex).get("token");
