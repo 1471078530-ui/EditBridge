@@ -198,7 +198,7 @@ curl -X POST http://127.0.0.1:7788/edit \
 | POST | `/append` | `{path, content, project?}` | 在文件末尾追加 |
 | POST | `/mkdir` | `{path, project?}` | 建目录（含多级） |
 | POST | `/open` | `{path, project?}` | 在编辑器里打开某个文件 |
-| GET | `/blender/status` | `?path=` 指定自定义安装位置 | **Blender 检测（只检测，不连接）**：是否安装、版本、可执行文件路径、架构（`arm64` / `x86_64` / `universal`）、是否正在运行。没装返回 `"status":"NOT_FOUND"`，不是错误 |
+| GET | `/blender/status` | `?path=` 指定自定义安装位置 | **Blender 检测（只检测，不连接）**：是否安装、版本、可执行文件路径、架构（`arm64` / `x86_64` / `universal`）、是否正在运行。没装返回 `"status":"NOT_FOUND"`，不是错误。只接受 GET，其它方法返回 405 + `Allow: GET` |
 
 多项目同时开着时，加 `"project": "项目名"` 指定目标；不加就用第一个打开的项目。
 
@@ -218,7 +218,7 @@ curl -X POST http://127.0.0.1:7788/edit \
 | `old` 找不到 | **409**，提示先 `GET /read` 核对空格和缩进 |
 | `old` 匹配多处 | **409**，要求把 `old` 写长一点带上上下文，或传 `"all":true` 全部替换 |
 
-状态码含义：`200` 成功、`400` 没有打开的项目、`401` 令牌不对、`409` 被规则拒绝、`500` 其它错误。
+状态码含义：`200` 成功、`400` 没有打开的项目、`401` 令牌不对、`405` 方法不对、`409` 被规则拒绝、`500` 其它错误。
 
 ---
 
@@ -446,7 +446,7 @@ curl "http://127.0.0.1:7788/blender/status?path=/Volumes/外置盘/Blender.app"
  "executablePath":null,"architecture":null,"source":null,"error":null,"note":"仅检测，未连接 Blender"}
 ```
 
-HTTP 状态码恒为 200，判断结果看 `status` 字段，不要用状态码。
+HTTP 状态码：正常检测恒为 200，判断检测结果看 `status` 字段，不要用状态码；用错方法（`POST` / `PUT` 等）返回 **405**，并在 `Allow` 头里写明只允许 `GET`。
 
 ### 四个状态
 
