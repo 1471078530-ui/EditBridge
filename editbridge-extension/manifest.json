@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "EditBridge — Send code to IDE",
+  "version": "0.1.0",
+  "description": "在网页 AI 的代码块上加一个「Send to IDE」按钮，把代码直接送进本机的 JetBrains IDE。文件仍然要你亲手确认才会落盘。",
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://chat.deepseek.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "EditBridge 设置"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}
