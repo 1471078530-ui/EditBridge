@@ -14,8 +14,14 @@ import os
 
 import bpy
 
+from . import overlay
+
 
 PREFIX = "eb_"
+
+# addon 自己的版本号。以前 /ping 和 server_version 各自写死 "0.1.0"，
+# 改了功能版本号也不动，外面根本看不出跑的是哪一版。现在统一从这里取。
+ADDON_VERSION = "0.1.1"
 
 # 材质名到颜色的映射，服务端只传名字，不传任意值
 MATERIALS = {
@@ -28,7 +34,7 @@ MATERIALS = {
 
 
 def _safe_dir(path):
-    """只接受绝对路径，且父目录必须已存在；否则直接拒绝。"""
+    """只接受绝对路径，且父目录必须已存在；否则直接拒绍。"""
     if not path:
         raise ValueError("路径为空")
     if not os.path.isabs(path):
@@ -74,7 +80,7 @@ def _tag(obj):
 def cmd_ping(params):
     return {
         "addon": "editbridge_blender",
-        "version": "0.1.0",
+        "version": ADDON_VERSION,
         "blender": bpy.app.version_string,
         "pid": os.getpid(),
     }
@@ -82,7 +88,13 @@ def cmd_ping(params):
 
 def cmd_status(params):
     mine = [o.name for o in bpy.data.objects if o.get("editbridge")]
-    return {"objects": mine, "count": len(mine), "busy": False}
+    # busy 以前是硬编码 False，和 /ping 里报的 overlay.is_busy() 对不上。
+    # 现在统一用同一个来源。
+    try:
+        busy = overlay.is_busy()
+    except Exception:
+        busy = False
+    return {"objects": mine, "count": len(mine), "busy": busy}
 
 
 def cmd_clear(params):
