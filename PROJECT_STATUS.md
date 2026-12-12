@@ -1,8 +1,8 @@
 # 项目状态：开发已恢复
 # Project status: development resumed
 
-更新日期：2026-12-12 · 当前版本：0.1.5 · 下一版：0.1.6
-Updated: 2026-12-12 · Current version: 0.1.5 · Next: 0.1.6
+更新日期：2026-12-12 · 当前版本：0.1.6 · 下一版：0.1.7
+Updated: 2026-12-12 · Current version: 0.1.6 · Next: 0.1.7
 
 ---
 
@@ -13,6 +13,7 @@ Updated: 2026-12-12 · Current version: 0.1.5 · Next: 0.1.6
 ### 一、现在是什么状态
 
 - 0.1.5 已发布：插件侧补齐 CORS 预检、Private Network Access 响应头、扩展来源强制校验令牌；新增独立模块 `editbridge-extension`（Chrome MV3）
+- 0.1.6 加 Blender 检测：`GET /blender/status` 报安装位置、版本、架构、是否在跑；只检测，不连接、不启动进程
 - 网页 AI 的代码块出现「Send to IDE」，点一下送到本地 CLion，弹确认框，你点同意才落盘
 - 剪贴板监听、粘贴写入、命令行调接口三条老路都在，行为不变
 
@@ -21,8 +22,9 @@ Updated: 2026-12-12 · Current version: 0.1.5 · Next: 0.1.6
 | 版本 | 内容 | 状态 |
 |---|---|---|
 | 0.1.5 | 浏览器扩展第一阶段（新建文件闭环） | 已发布 |
-| 0.1.6 | 改已有文件：409 时二选一「替换某段（`/edit`）／追加（`/append`）」；多文件一次批量确认 | 开发中 |
-| 0.1.7 | 一键配对（IDE 面板出配对码，扩展免手抄令牌）；`/ping` 返回项目列表，扩展改成下拉选项目而不是手填 | 计划 |
+| 0.1.6 | Blender 检测（`/blender/status`）：版本、路径、架构、运行状态 | 已完成 |
+| 0.1.7 | 改已有文件：409 时二选一「替换某段（`/edit`）／追加（`/append`）」；多文件一次批量确认 | 开发中 |
+| 0.1.8 | 一键配对（IDE 面板出配对码，扩展免手抄令牌）；`/ping` 返回项目列表，扩展改成下拉选项目而不是手填 | 计划 |
 | 0.2.0 | MCP 服务，命令行 Agent 直接接入 | 计划 |
 | 0.3.0 | Unreal Engine 5.9：检测（`tools/detect_ue.py` 已完成）+ 对接编辑器自带的 MCP（`127.0.0.1:8000/mcp`） | 检测已完成，连接待验证 |
 | 待定 | Edge / Firefox 适配；确认框被抢焦点时按取消处理的老问题定位；上架商店 | 评估中 |
@@ -31,11 +33,13 @@ Windows 从 0.1.4 起就默认走 IDE 原生确认框，去掉了对 macOS 自�
 
 UE 方向目前只做到检测。维护者的机器是 8 GB 内存的 M2，低于 UE 5.9 官方最低 16 GB，装不下引擎，所以连接那一半需要社区在能跑 5.9 的机器上验证。
 
+Blender 方向也只做到检测。维护者的机器上没有 Blender，所以连接与场景读写同样需要在真装机器的机器上验证。
+
 ### 三、暂停时记下的四条顾虑，现在的处理方式
 
-1. **扩展把「开箱即用」换成「装扩展配令牌」** → 0.1.7 做一键配对，把抄令牌这一步去掉；开发者模式的限制是 Chrome 的规矩，只能靠上架解决，短期不承诺
+1. **扩展把「开箱即用」换成「装扩展配令牌」** → 0.1.8 做一键配对，把抄令牌这一步去掉；开发者模式的限制是 Chrome 的规矩，只能靠上架解决，短期不承诺
 2. **高权限服务的安全责任** → 不加新攻击面，新功能全部复用现有写入链路和确认门；每次改动都跑「不点按钮必不落盘」的复测
-3. **边际收益薄** → 0.1.6 开始不再只是「省一次复制」，而是做复制粘贴做不到的事：改已有文件、批量多文件
+3. **边际收益薄** → 0.1.7 开始不再只是「省一次复制」，而是做复制粘贴做不到的事：改已有文件、批量多文件
 4. **维护无终点** → 站点适配器抽成独立配置文件，网页结构一变只改配置，不改主逻辑
 
 ### 四、边界（不变）
@@ -51,6 +55,7 @@ Last week I decided to stop at 0.1.5; the four reasons are in section 3. I'm res
 ### 1. Where it stands
 
 - 0.1.5 is out: CORS preflight, Private Network Access headers, mandatory token checks for extension origins; new standalone module `editbridge-extension` (Chrome MV3)
+- 0.1.6 adds Blender detection: `GET /blender/status` reports install path, version, architecture and whether it is running — detection only, no connection, no process started
 - Web AI code blocks get a "Send to IDE" button that hands the code to your local CLion, which then asks for confirmation — nothing is written until you approve
 - Clipboard watching, paste-to-write and the command-line API all still work exactly as before
 
@@ -59,8 +64,9 @@ Last week I decided to stop at 0.1.5; the four reasons are in section 3. I'm res
 | Version | Scope | Status |
 |---|---|---|
 | 0.1.5 | Browser extension, stage 1 (create new files) | Released |
-| 0.1.6 | Edit existing files: on 409, choose "replace a section (`/edit`)" or "append (`/append`)"; batch confirm for multiple files | In progress |
-| 0.1.7 | One-click pairing (pairing code in the IDE panel, no hand-copied token); `/ping` returns the project list so the extension can offer a dropdown | Planned |
+| 0.1.6 | Blender detection (`/blender/status`): version, path, architecture, running state | Done |
+| 0.1.7 | Edit existing files: on 409, choose "replace a section (`/edit`)" or "append (`/append`)"; batch confirm for multiple files | In progress |
+| 0.1.8 | One-click pairing (pairing code in the IDE panel, no hand-copied token); `/ping` returns the project list so the extension can offer a dropdown | Planned |
 | 0.2.0 | MCP server for command-line agents | Planned |
 | 0.3.0 | Unreal Engine 5.9: detection (`tools/detect_ue.py`, done) + connecting to the editor's built-in MCP (`127.0.0.1:8000/mcp`) | Detection done, connection unverified |
 | TBD | Edge / Firefox support; the old "stolen focus cancels the dialog" issue; store listings | Evaluating |
@@ -69,11 +75,13 @@ Windows has used the IDE's native confirmation dialog since 0.1.4 — no depende
 
 The Unreal Engine work stops at detection for now. The maintainer's machine is an 8 GB M2, below UE 5.9's official 16 GB minimum, so it cannot hold an engine — the connection half needs to be verified by the community on hardware that can run 5.9.
 
+The Blender work also stops at detection. The maintainer's machine does not have Blender installed, so the connection and scene work will likewise need verification on a machine that has it.
+
 ### 3. The four concerns I wrote down when pausing, and how they're handled now
 
-1. **The extension traded "works out of the box" for "install and pair a token"** → 0.1.7 removes the token copying. Developer mode itself is a Chrome rule and can only be avoided by shipping to the store — no short-term promise there.
+1. **The extension traded "works out of the box" for "install and pair a token"** → 0.1.8 removes the token copying. Developer mode itself is a Chrome rule and can only be avoided by shipping to the store — no short-term promise there.
 2. **Security responsibility of a high-privilege service** → no new attack surface: every new feature reuses the existing write path and confirmation gate, and each change is re-tested with the "never click anything → no file appears" check.
-3. **Thin marginal gain** → starting with 0.1.6 the goal is no longer "skip one copy" but things copy-paste can't do: editing existing files, batching multiple files.
+3. **Thin marginal gain** → starting with 0.1.7 the goal is no longer "skip one copy" but things copy-paste can't do: editing existing files, batching multiple files.
 4. **Endless maintenance** → site adapters become a separate config file, so a front-end change means editing config, not core logic.
 
 ### 4. Boundaries (unchanged)
