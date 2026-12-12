@@ -1,11 +1,11 @@
 # EditBridge 使用说明
 
-版本 0.1.6 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖 · macOS / Windows / Linux
+版本 0.1.7 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖 · macOS / Windows / Linux
 
-> **项目状态：开发中。** 0.1.6 新增 Blender 检测（`/blender/status`，只检测不连接）。0.1.7 正在做「改已有文件」。
+> **项目状态：开发中。** 0.1.7 起 Blender 不再只是「检测」：IDE 可以把命令转发过去，让 AI 在 Blender 里一条条搭模型，全程在视口里看得见。
 > 路线图与边界写在 [PROJECT_STATUS.md](PROJECT_STATUS.md)（中英双语）。
 >
-> **Status: active.** 0.1.6 adds Blender detection (`/blender/status`, detection only, no connection); 0.1.7 is "edit existing files".
+> **Status: active.** 0.1.7 lets the IDE drive Blender: commands go out one at a time, parts grow in the viewport, and the editor card reports progress. 0.1.6 added Blender detection (`/blender/status`).
 > Roadmap and boundaries: [PROJECT_STATUS.md](PROJECT_STATUS.md) (Chinese + English).
 
 EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只监听本机回环地址**的 HTTP 服务，
@@ -20,7 +20,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 1. CLion → `Settings`（macOS 快捷键 ⌘,；Windows / Linux 是 `Ctrl+Alt+S`）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
-3. 选 `editbridge-plugin-0.1.6.zip`
+3. 选 `editbridge-plugin-0.1.7.zip`
 4. 重启 CLion
 
 安装目录（装错版本时可以去这里手动清）：
@@ -54,7 +54,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ```bash
 curl http://127.0.0.1:7788/ping
-# {"ok":true,"name":"EditBridge","version":"0.1.6","port":7788,"projects":["你的项目名"]}
+# {"ok":true,"name":"EditBridge","version":"0.1.7","port":7788,"projects":["你的项目名"]}
 ```
 
 服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。
@@ -199,6 +199,8 @@ curl -X POST http://127.0.0.1:7788/edit \
 | POST | `/mkdir` | `{path, project?}` | 建目录（含多级） |
 | POST | `/open` | `{path, project?}` | 在编辑器里打开某个文件 |
 | GET | `/blender/status` | `?path=` 指定自定义安装位置 | **Blender 检测（只检测，不连接）**：是否安装、版本、可执行文件路径、架构（`arm64` / `x86_64` / `universal`）、是否正在运行。没装返回 `"status":"NOT_FOUND"`，不是错误。只接受 GET，其它方法返回 405 + `Allow: GET` |
+| GET | `/blender/ping` | — | 确认 Blender 插件在跑，返回插件版本和 Blender 版本。只接受 GET |
+| POST | `/blender/exec` | JSON：`{"project":"...","cmd":"add_part","params":{...},"final":false}` | 把建模命令转发给 Blender。执行期间编辑器中央出现「AI 正在生成 3D 模型」卡片，`final:true` 时变蓝显示「生成完成」后自动收起。只接受 POST |
 
 多项目同时开着时，加 `"project": "项目名"` 指定目标；不加就用第一个打开的项目。
 
@@ -323,14 +325,14 @@ rm -f  ~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml
 
 ## 九、自己改代码
 
-源码在 `src/dev/editbridge/`，一共 14 个 Java 文件。改完在源码根目录执行：
+源码在 `src/dev/editbridge/`，一共 15 个 Java 文件。改完在源码根目录执行：
 
 ```bash
 ./build.sh
 ```
 
 它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
-不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.6.zip`。
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.7.zip`。
 
 `build.sh` 是 bash 脚本，写死了 macOS 下的 CLion 路径。**Windows 上用 Git Bash 或 WSL 跑，得先把脚本里
 `/Applications/CLion*.app` 那几行改成 `C:/Program Files/JetBrains/CLion 2026.2` 这类路径**；如果你不打算改代码，
@@ -352,6 +354,7 @@ Windows 对应位置是 `%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`。
 | `EditBridgeStartup.java` | 项目打开时后台拉起服务（实现 `ProjectActivity`） |
 | `EditBridgeServer.java` | HTTP 服务与全部路由，只绑回环地址，4 线程池；也负责扩展来源的 CORS 与令牌校验 |
 | `BlenderDetector.java` | 检测 Blender：安装位置、版本（读 Info.plist）、架构（读 Mach-O 头）、是否在跑。只依赖 JDK，不 import IDE 类 |
+| `BlenderBridge.java` | 把命令转发给 `127.0.0.1:9877` 的 Blender 插件，共用 `~/.editbridge/blender_token` |
 | `EditBridgeContext.java` | 组装 `/context`：当前文件、选区、最近改动、行读取、打开文件 |
 | `EditBridgeFileOps.java` | 真正动文件：路径解析、写入、追加、片段替换、目录树、逐字动画 |
 | `EditBridgeGuard.java` | 新建文件闸门 + 10 分钟免问窗口 |
@@ -364,6 +367,7 @@ Windows 对应位置是 `%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`。
 | `MiniJson.java` | 自带的迷你 JSON 解析器，零依赖 |
 
 浏览器扩展是单独的模块（`editbridge-extension/`），不参与上面的 Java 编译，改它只需在 `chrome://extensions` 里点刷新。
+Blender 插件也是单独模块（`blender-addon/`），纯 Python、只用标准库，不参与 Java 编译。
 
 ### 改的地方在哪
 
@@ -420,9 +424,9 @@ UE 5.9 官方 macOS 开发要求：**内存最低 16 GB**（推荐 32 GB），�
 
 ---
 
-## 十一、Blender 支持（仅检测）
+## 十一、Blender 支持：检测 + 实时建模
 
-和上一节一样，先把边界说清：**目前只做完了检测。EditBridge 不会连接 Blender、不会读场景、不会改任何 `.blend` 文件**，接口里也不会出现 `CONNECTED` 这种词。
+这一节分两层，别混着看：**上半部分是「发现 Blender 装在哪」**（0.1.6，只读不连）；**本节末尾《让它真的动起来》是 0.1.7 新增的驱动能力**。即便能驱动，也仍然不是双向连接——EditBridge 不读你的场景、不改你的 `.blend`，接口里也不会出现 `CONNECTED` 这种词。
 
 ### 调一次看看
 
@@ -487,4 +491,71 @@ java -cp /tmp/eb_test dev.editbridge.BlenderDetectorTest
 3. **只读场景**：对象、材质、当前文件路径。
 4. **写入**：按项目一贯规则，新建和改动都要弹确认窗。
 
-维护者的机器上没装 Blender，所以第 1 步之后同样需要在真实装了 Blender 的机器上验证。
+第 1–3 步已在维护者机器上跑通（Blender 4.5.17 LTS / macOS 26.3）：命令能下发、零件能一个个出现、能渲染能另存。第 4 步——按项目规则往已有 `.blend` 里写东西——还没做。
+
+---
+
+### 让它真的动起来（0.1.7）
+
+前面那些只是「发现 Blender 装在哪」。这一版开始，EditBridge 能真的驱动它。
+
+![Blender 正在生成：右脚还没长出来](docs/images/blender-loading.jpg)
+
+上图是生成到一半的样子：左脚本上还是空的，头栏写着「AI 生成 3D 模型加载中」，右上角是转圈的琥珀色徽章。零件是一条条下发的，所以你看到的是「长出来」，不是「一下全冒出来」。
+
+![生成完成：徽章变蓝](docs/images/blender-success.jpg)
+
+完成后徽章变蓝、显示对勾，停两秒多一点自己淡出，不用你点任何东西。渲染出来的成品：
+
+![渲染结果](docs/images/blender-render.jpg)
+
+IDE 这边同步显示状态，用的是和写文件时同一块毛玻璃卡片：
+
+![IDE 里显示正在生成](docs/images/clion-generating.jpg)
+![完成后变蓝](docs/images/clion-done.jpg)
+
+#### 装 Blender 插件
+
+把 `blender-addon/editbridge_blender` 整个文件夹放进 Blender 的 `scripts/addons`：
+
+| 系统 | 目录 |
+|---|---|
+| macOS | `~/Library/Application Support/Blender/4.5/scripts/addons/` |
+| Windows | `%APPDATA%\Blender Foundation\Blender\4.5\scripts\addons\` |
+| Linux | `~/.config/blender/4.5/scripts/addons/` |
+
+然后在 偏好设置 → 插件 里勾上 **EditBridge Bridge**。启用后它会：
+
+- 在 `127.0.0.1:9877` 开一个只监听本机的端口
+- 生成令牌 `~/.editbridge/blender_token`（权限 600），IDE 读同一个文件，两边都不用配置
+- 在 3D 视口右上角画状态徽章
+
+#### 调一次看看
+
+```bash
+TOKEN=$(cat ~/.editbridge/blender_token)
+
+# 先确认活着
+curl -H "X-EditBridge-Token: $TOKEN" http://127.0.0.1:9877/ping
+
+# 走 IDE 转发（推荐：鉴权、日志、浮层都在 IDE 这一层）
+curl -X POST -H "X-EditBridge-Token: $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"project":"你的项目名","cmd":"add_part",
+          "params":{"shape":"cube","name":"box","loc":[0,0,1],
+                    "scale":[1,1,1],"material":"teal"},
+          "final":true}' \
+     http://127.0.0.1:7788/blender/exec
+```
+
+#### 命令只有这些，多一个都执行不了
+
+`ping` / `status` / `clear` / `add_part` / `move` / `recolor` / `camera` / `view_camera` / `light` / `world` / `render` / `save`
+
+写死的白名单。Blender 侧不执行任意 Python，命令名不在表里直接报错；`render` 和 `save` 只接受绝对路径且父目录必须存在，挡掉 `../` 穿越；清理只删自己建的 `eb_` 前缀物体，你原来的场景一个不碰。
+
+#### 这一步没做的事
+
+- 不支持「实时双向」：不是改一下模型编辑器里就同步出代码，目前是 IDE 发指令、Blender 执行。
+- 断线不会自动重连，下次请求报错，需要重开 Blender 插件。
+- 跨平台只在 macOS 上实机跑过。Windows / Linux 用的是纯标准库（`http.server` + `os.path`）和按平台列举的字体路径，逻辑上没有平台分支，但没在真机上验证过。
