@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>EditBridge 扩展设置</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0;
+      padding: 40px 32px 56px;
+      font: 14px/1.65 -apple-system, "SF Pro Text", "PingFang SC", sans-serif;
+      background: #16181d;
+      color: #d7dde5;
+    }
+    h1 { font-size: 20px; margin: 0 0 6px; color: #eaf2ea; }
+    .sub { color: #8b949e; margin: 0 0 28px; font-size: 13px; }
+    .card {
+      max-width: 560px;
+      background: #1c1f26;
+      border: 1px solid #2a2f38;
+      border-radius: 12px;
+      padding: 22px 24px;
+    }
+    label { display: block; font-size: 13px; color: #9fb0c0; margin: 18px 0 6px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 11px;
+      font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #e6edf3;
+      background: #12151a;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      outline: none;
+    }
+    input:focus { border-color: #3fb950; }
+    .hint { font-size: 12px; color: #6e7681; margin-top: 6px; }
+    .row { display: flex; gap: 10px; margin-top: 26px; }
+    button {
+      padding: 8px 18px;
+      font: 13px/1.4 inherit;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      background: #21262d;
+      color: #d7dde5;
+      cursor: pointer;
+    }
+    button.primary { background: #238636; border-color: #2ea043; color: #fff; }
+    button:hover { filter: brightness(1.12); }
+    #status { margin-top: 18px; font-size: 13px; min-height: 20px; }
+    .ok { color: #7ee787; }
+    .bad { color: #ff7b72; }
+    .warn { color: #e3b341; }
+    code { background: #12151a; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    ol { padding-left: 20px; }
+    li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>EditBridge</h1>
+  <p class="sub">网页 AI 的代码块 → 本机 IDE。文件落盘前，IDE 里还会再问你一次。</p>
+
+  <div class="card">
+    <ol>
+      <li>在 IDE 里打开 <code>Settings → Tools → EditBridge</code></li>
+      <li>把「访问令牌」那一栏的文字复制下来，粘到下面</li>
+      <li>点「测试连接」，看到版本号就成了</li>
+    </ol>
+
+    <label for="token">访问令牌</label>
+    <input id="token" type="text" placeholder="例如 f95e8bf8baa4b567" autocomplete="off" spellcheck="false" />
+
+    <label for="port">端口（留 0 表示自动探测 7788–7797）</label>
+    <input id="port" type="number" placeholder="0" />
+
+    <label for="project">项目名（留空 = 用 IDE 里当前打开的那个）</label>
+    <input id="project" type="text" placeholder="例如 cleon_demo" />
+
+    <div class="row">
+      <button class="primary" id="save">保存</button>
+      <button id="test">测试连接</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
