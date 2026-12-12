@@ -25,6 +25,7 @@
       <li>New: Blender detection. <code>GET /blender/status</code> reports whether Blender is installed, where it is, which version it reports, whether the binary is arm64 / x86_64 / universal, and whether it is running right now. Detection only — nothing is connected, nothing is launched, no Blender file is touched.</li>
       <li>Reads <code>Blender.app/Contents/Info.plist</code> and the first bytes of the Mach-O header instead of running <code>blender --version</code>, so no process is ever started. Status is <code>NOT_FOUND</code> / <code>FOUND</code> / <code>READY</code> / <code>ERROR</code>; it never reports a fake CONNECTED.</li>
       <li>Looks at <code>/Applications</code>, <code>~/Applications</code>, the <code>PATH</code> command (resolving symlinks) and an optional <code>?path=</code>. A missing Blender is a normal answer, not an error.</li>
+      <li>Method guard: <code>/blender/status</code> only answers <code>GET</code>. Any other method returns <code>405</code> with <code>Allow: GET</code>.</li>
     </ul>
     <p><b>0.1.5</b></p>
     <ul>
