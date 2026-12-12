@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.editbridge.bridge</id>
     <name>EditBridge</name>
-    <version>0.1.6</version>
+    <version>0.1.7</version>
     <vendor>EditBridge</vendor>
 
     <description><![CDATA[
@@ -10,16 +10,24 @@
     An AI can drop files in over HTTP, or you paste its reply into the tool window and it is split into files automatically.
     Files show up in the project tree and open in the editor immediately — ready to read, edit and build.</p>
     <ul>
-      <li>HTTP API: /context, /write, /edit, /append, /read, /lines, /tree, /open, /blender/status</li>
+      <li>HTTP API: /context, /write, /edit, /append, /read, /lines, /tree, /open, /blender/status, /blender/ping, /blender/exec</li>
       <li>Paste area: replies from Doubao, ChatGPT, Claude or any other AI are parsed into multiple files</li>
       <li>Clipboard watch (off by default): copy a code block on any web AI page and it lands in your project. The path is read from the fence (<code>```cpp path=src/a.cpp</code>), from the line right above the block (<code>**src/a.cpp**</code>, <code>File: src/a.cpp</code>, <code>// path: src/a.cpp</code>), or you are asked to type one. Bare code copied with a web AI's "Copy code" button (no fence at all) is caught too</li>
       <li>Token check, outside-project guard, configurable port</li>
       <li>macOS, Windows and Linux (outside macOS the native confirmation dialog is used by default)</li>
     </ul>
-    <p>中文：让任意 AI 把代码直接写进 CLion 项目。能执行命令的本机 AI 走 HTTP 接口；网页版 AI 因为浏览器 CSP 拦掉了 127.0.0.1，改走粘贴区或剪贴板监听。新建文件必须经用户确认。</p>
+    <p>中文：让任意 AI 把代码直接写进 CLion 项目。能执行命令的本机 AI 走 HTTP 接口；网页版 AI 因为浏览器 CSP 拦掉了 127.0.0.1，改走粘贴区或剪贴板监听。新建文件必须经用户确认。0.1.7 起可以把建模命令转发给 Blender：AI 在视口里一条条搭模型，编辑器同步显示进度。</p>
   ]]></description>
 
     <change-notes><![CDATA[
+        <p><b>0.1.7</b></p>
+    <ul>
+      <li>Blender is no longer detection-only: <code>POST /blender/exec</code> proxies commands to the Blender add-on, <code>GET /blender/ping</code> checks it is alive.</li>
+      <li>New module <code>blender-addon/editbridge_blender</code> (pure Python, no dependencies): loopback-only endpoint on port 9877, shared token in <code>~/.editbridge/blender_token</code>, command whitelist instead of arbitrary Python.</li>
+      <li>Commands run one per tick, so parts appear one by one in the viewport. Overlay turns amber while building and blue when done, then fades.</li>
+      <li>The editor shows the same frosted-glass card during generation, turning blue with "Done" on the final command.</li>
+      <li>Render / save accept absolute paths only, parent directory must exist.</li>
+    </ul>
     <p><b>0.1.6</b></p>
     <ul>
       <li>New: Blender detection. <code>GET /blender/status</code> reports whether Blender is installed, where it is, which version it reports, whether the binary is arm64 / x86_64 / universal, and whether it is running right now. Detection only — nothing is connected, nothing is launched, no Blender file is touched.</li>
