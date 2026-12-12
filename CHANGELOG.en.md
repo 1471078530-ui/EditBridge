@@ -1,9 +1,24 @@
 # EditBridge Changelog
 
-Current version: 0.1.4
-Date: 2026-12-05
+Current version: 0.1.5
+Date: 2026-12-12
+
+> Development has resumed; 0.1.6 is about editing existing files. Roadmap: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
+
+## 0.1.5: a legal door for the browser extension
+
+New module `editbridge-extension` (Chrome MV3) puts a "Send to IDE" button on code blocks in web AI pages. Two small changes on the plugin side make it possible at all:
+
+1. **CORS preflight.** The extension's service worker sends a custom header, so the browser preflights with `OPTIONS`. The server used to answer that with 401. Now CORS headers and the preflight pass only for `chrome-extension://` / `moz-extension://` origins; plain web pages still get 403 and never see an `Access-Control-*` header.
+2. **Private Network Access.** Chrome asks for `Access-Control-Allow-Private-Network: true` when a page or extension reaches loopback, otherwise the request dies anyway.
+
+One rule got stricter: **requests from a browser extension must always carry the right token**, even when "require token" is off. The command-line AI path is unchanged (loopback only, local processes only).
+
+Logs are distinguishable now: extension writes say "browser extension wrote …".
+
+Verified with curl pretending to be the extension: preflight → 204 with the right headers; web page preflight → 403 with no CORS headers; wrong token → 401; right token → the IDE confirmation dialog appears; three writes with nobody clicking anything → all three denied, no file created.
 
 ## 0.1.4: the bare code a web AI's "Copy code" button actually gives you
 
@@ -173,6 +188,7 @@ Date: 2026-12-05
 - The dialog has no outer drop shadow (reason above)
 - Only tested on macOS with CLion 2026.2; other platforms and versions are unverified
 - **Primarily built for CLion.** It uses only general platform APIs, but PyCharm, IntelliJ IDEA, WebStorm and other JetBrains IDEs have not been fully tested — they may work, or may differ in UI or API behaviour
+- The browser extension has only been loaded in Chrome; Firefox / Edge / Safari are unverified
 - "Content preview" and "multi-file selection" in the dialog are not implemented
 
 ---
