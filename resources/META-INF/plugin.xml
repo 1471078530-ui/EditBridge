@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.editbridge.bridge</id>
     <name>EditBridge</name>
-    <version>0.1.5</version>
+    <version>0.1.6</version>
     <vendor>EditBridge</vendor>
 
     <description><![CDATA[
@@ -10,7 +10,7 @@
     An AI can drop files in over HTTP, or you paste its reply into the tool window and it is split into files automatically.
     Files show up in the project tree and open in the editor immediately — ready to read, edit and build.</p>
     <ul>
-      <li>HTTP API: /context, /write, /edit, /append, /read, /lines, /tree, /open</li>
+      <li>HTTP API: /context, /write, /edit, /append, /read, /lines, /tree, /open, /blender/status</li>
       <li>Paste area: replies from Doubao, ChatGPT, Claude or any other AI are parsed into multiple files</li>
       <li>Clipboard watch (off by default): copy a code block on any web AI page and it lands in your project. The path is read from the fence (<code>```cpp path=src/a.cpp</code>), from the line right above the block (<code>**src/a.cpp**</code>, <code>File: src/a.cpp</code>, <code>// path: src/a.cpp</code>), or you are asked to type one. Bare code copied with a web AI's "Copy code" button (no fence at all) is caught too</li>
       <li>Token check, outside-project guard, configurable port</li>
@@ -20,6 +20,12 @@
   ]]></description>
 
     <change-notes><![CDATA[
+    <p><b>0.1.6</b></p>
+    <ul>
+      <li>New: Blender detection. <code>GET /blender/status</code> reports whether Blender is installed, where it is, which version it reports, whether the binary is arm64 / x86_64 / universal, and whether it is running right now. Detection only — nothing is connected, nothing is launched, no Blender file is touched.</li>
+      <li>Reads <code>Blender.app/Contents/Info.plist</code> and the first bytes of the Mach-O header instead of running <code>blender --version</code>, so no process is ever started. Status is <code>NOT_FOUND</code> / <code>FOUND</code> / <code>READY</code> / <code>ERROR</code>; it never reports a fake CONNECTED.</li>
+      <li>Looks at <code>/Applications</code>, <code>~/Applications</code>, the <code>PATH</code> command (resolving symlinks) and an optional <code>?path=</code>. A missing Blender is a normal answer, not an error.</li>
+    </ul>
     <p><b>0.1.5</b></p>
     <ul>
       <li>New: support for the EditBridge browser extension. The local service now answers CORS preflight for extension origins only (<code>chrome-extension://</code> / <code>moz-extension://</code>), and returns <code>Access-Control-Allow-Private-Network</code> so Chrome lets an extension reach <code>127.0.0.1</code>.</li>
