@@ -51,7 +51,7 @@ final class EditBridgeParser {
 
     /** 路径前面常见的“标签”，识别时先摘掉 */
     private static final Pattern LABEL_PREFIX = Pattern.compile(
-            "^(文件|文件名|路径|代码|新建|file|filename|path|name)\\s*[:：]\\s*", Pattern.CASE_INSENSITIVE);
+            "^(文件名|文件|路径|代码|新建|filename|file|path|name)\\s*[:：]\\s*", Pattern.CASE_INSENSITIVE);
 
     /** 一个文件块：路径可能为 null（认不出来的时候） */
     static class Block {

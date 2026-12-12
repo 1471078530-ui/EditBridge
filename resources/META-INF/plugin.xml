@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.editbridge.bridge</id>
     <name>EditBridge</name>
-    <version>0.1.4</version>
+    <version>0.1.5</version>
     <vendor>EditBridge</vendor>
 
     <description><![CDATA[
@@ -20,6 +20,12 @@
   ]]></description>
 
     <change-notes><![CDATA[
+    <p><b>0.1.5</b></p>
+    <ul>
+      <li>New: support for the EditBridge browser extension. The local service now answers CORS preflight for extension origins only (<code>chrome-extension://</code> / <code>moz-extension://</code>), and returns <code>Access-Control-Allow-Private-Network</code> so Chrome lets an extension reach <code>127.0.0.1</code>.</li>
+      <li>Security: requests coming from a browser extension must always carry the right token, even if "require token" is switched off. Plain web pages get no CORS headers at all, so page scripts still cannot reach the service.</li>
+      <li>Logs now say <code>browser extension wrote …</code> so you can tell extension writes from command-line AI writes.</li>
+    </ul>
     <p><b>0.1.4</b></p>
     <ul>
       <li>Fixed the most common case of all: the "Copy code" button on ChatGPT / Claude / DeepSeek copies bare code — no <code>```</code> fence, no filename line. That text used to be silently dropped. Now it is caught, the language is guessed from the code itself, and you are asked for a path (pre-filled, e.g. <code>src/snippet.cpp</code>).</li>
