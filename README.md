@@ -1,11 +1,11 @@
 # EditBridge 使用说明
 
-版本 0.1.5 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖 · macOS / Windows / Linux
+版本 0.1.6 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖 · macOS / Windows / Linux
 
-> **项目状态：开发中。** 0.1.5 新增浏览器扩展（网页 AI → 本地 CLion）。0.1.6 正在做「改已有文件」。
+> **项目状态：开发中。** 0.1.6 新增 Blender 检测（`/blender/status`，只检测不连接）。0.1.7 正在做「改已有文件」。
 > 路线图与边界写在 [PROJECT_STATUS.md](PROJECT_STATUS.md)（中英双语）。
 >
-> **Status: active.** 0.1.5 adds the browser extension (web AI → local CLion); 0.1.6 is "edit existing files".
+> **Status: active.** 0.1.6 adds Blender detection (`/blender/status`, detection only, no connection); 0.1.7 is "edit existing files".
 > Roadmap and boundaries: [PROJECT_STATUS.md](PROJECT_STATUS.md) (Chinese + English).
 
 EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只监听本机回环地址**的 HTTP 服务，
@@ -20,7 +20,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 1. CLion → `Settings`（macOS 快捷键 ⌘,；Windows / Linux 是 `Ctrl+Alt+S`）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
-3. 选 `editbridge-plugin-0.1.5.zip`
+3. 选 `editbridge-plugin-0.1.6.zip`
 4. 重启 CLion
 
 安装目录（装错版本时可以去这里手动清）：
@@ -54,7 +54,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ```bash
 curl http://127.0.0.1:7788/ping
-# {"ok":true,"name":"EditBridge","version":"0.1.5","port":7788,"projects":["你的项目名"]}
+# {"ok":true,"name":"EditBridge","version":"0.1.6","port":7788,"projects":["你的项目名"]}
 ```
 
 服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。
@@ -198,6 +198,7 @@ curl -X POST http://127.0.0.1:7788/edit \
 | POST | `/append` | `{path, content, project?}` | 在文件末尾追加 |
 | POST | `/mkdir` | `{path, project?}` | 建目录（含多级） |
 | POST | `/open` | `{path, project?}` | 在编辑器里打开某个文件 |
+| GET | `/blender/status` | `?path=` 指定自定义安装位置 | **Blender 检测（只检测，不连接）**：是否安装、版本、可执行文件路径、架构（`arm64` / `x86_64` / `universal`）、是否正在运行。没装返回 `"status":"NOT_FOUND"`，不是错误 |
 
 多项目同时开着时，加 `"project": "项目名"` 指定目标；不加就用第一个打开的项目。
 
@@ -322,14 +323,14 @@ rm -f  ~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml
 
 ## 九、自己改代码
 
-源码在 `src/dev/editbridge/`，一共 13 个 Java 文件。改完在源码根目录执行：
+源码在 `src/dev/editbridge/`，一共 14 个 Java 文件。改完在源码根目录执行：
 
 ```bash
 ./build.sh
 ```
 
 它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
-不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.5.zip`。
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.6.zip`。
 
 `build.sh` 是 bash 脚本，写死了 macOS 下的 CLion 路径。**Windows 上用 Git Bash 或 WSL 跑，得先把脚本里
 `/Applications/CLion*.app` 那几行改成 `C:/Program Files/JetBrains/CLion 2026.2` 这类路径**；如果你不打算改代码，
@@ -350,6 +351,7 @@ Windows 对应位置是 `%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`。
 |---|---|
 | `EditBridgeStartup.java` | 项目打开时后台拉起服务（实现 `ProjectActivity`） |
 | `EditBridgeServer.java` | HTTP 服务与全部路由，只绑回环地址，4 线程池；也负责扩展来源的 CORS 与令牌校验 |
+| `BlenderDetector.java` | 检测 Blender：安装位置、版本（读 Info.plist）、架构（读 Mach-O 头）、是否在跑。只依赖 JDK，不 import IDE 类 |
 | `EditBridgeContext.java` | 组装 `/context`：当前文件、选区、最近改动、行读取、打开文件 |
 | `EditBridgeFileOps.java` | 真正动文件：路径解析、写入、追加、片段替换、目录树、逐字动画 |
 | `EditBridgeGuard.java` | 新建文件闸门 + 10 分钟免问窗口 |
@@ -415,3 +417,74 @@ python3 tools/detect_ue.py --self-test
 UE 5.9 官方 macOS 开发要求：**内存最低 16 GB**（推荐 32 GB），处理器最低 M1 / M2（视渲染特性），C++ 项目需要 Xcode 26.0+，此外还要几十 GB 磁盘。
 
 **维护者的机器是 8 GB 内存的 M2，低于最低要求，装不下引擎。** 所以「检测」之后的每一步——MCP 握手、`tools/list` 返回什么、能不能安全地写 UE 项目文件——都需要在符合条件、且真的装了 5.9 的机器上验证。如果你有这样的环境，跑一遍 `detect_ue.py --json` 把结果贴到 Issue，就是当前最有用的贡献。
+
+---
+
+## 十一、Blender 支持（仅检测）
+
+和上一节一样，先把边界说清：**目前只做完了检测。EditBridge 不会连接 Blender、不会读场景、不会改任何 `.blend` 文件**，接口里也不会出现 `CONNECTED` 这种词。
+
+### 调一次看看
+
+```bash
+curl http://127.0.0.1:7788/blender/status
+curl "http://127.0.0.1:7788/blender/status?path=/Volumes/外置盘/Blender.app"
+```
+
+装了的话：
+
+```json
+{"ok":true,"status":"READY","installed":true,"running":false,"version":"4.2.3",
+ "executablePath":"/Applications/Blender.app/Contents/MacOS/Blender",
+ "architecture":"arm64","source":"applications","error":null,"note":"仅检测，未连接 Blender"}
+```
+
+没装就是一次正常回答，不是报错：
+
+```json
+{"ok":true,"status":"NOT_FOUND","installed":false,"running":false,"version":null,
+ "executablePath":null,"architecture":null,"source":null,"error":null,"note":"仅检测，未连接 Blender"}
+```
+
+HTTP 状态码恒为 200，判断结果看 `status` 字段，不要用状态码。
+
+### 四个状态
+
+| status | 含义 |
+|---|---|
+| `NOT_FOUND` | 所有候选位置都没有 Blender |
+| `FOUND` | 找到可执行文件，但版本读不出来（Info.plist 缺失或格式不认识） |
+| `READY` | 找到可执行文件，版本也读到了 |
+| `ERROR` | 找到线索但结构不对（比如 `Blender.app` 里没有 `Contents/MacOS/Blender`），或读取过程出错；`error` 里有人话说明 |
+
+`installed` 表示"找到东西了"，`running` 表示"此刻有 Blender 进程"，两者都不等于"连上了"。
+
+### 怎么找的，为什么这么找
+
+- **候选**：`/Applications/Blender.app`、`~/Applications/Blender.app`、`/Applications` 下 `Blender*.app`（只列这一层，不递归）、`PATH` 里的 `blender`、`?path=` 参数或环境变量 `EDITBRIDGE_BLENDER_PATH`。
+- **版本**：读 `Blender.app/Contents/Info.plist` 的 `CFBundleShortVersionString`。**故意不执行 `blender --version`**——那会把 Blender 拉起来，和"不自动启动、不后台常驻"的规矩冲突。
+- **软链**：`PATH` 里拿到的通常是符号链接（`/usr/local/bin/blender` → `Blender.app/...`），会先解析真身再往上找 plist，所以 Homebrew 装的也读得到版本。
+- **架构**：读 Mach-O 头前 256 字节。`0xFEEDFACF` 是单架构（`0x0100000C` → arm64，`0x01000007` → x86_64），`0xCAFEBABE` 是多架构，报 `universal`。
+- **多候选**：按 `READY > FOUND > ERROR` 取最好的，一个坏掉的残骸 `.app` 不会盖住 `PATH` 里能用的那个。
+
+整个检测只读两样东西：一个几 KB 的 plist、256 字节文件头。不写文件、不扫全盘、不碰 Blender 配置和项目。实测一次 50–90 ms（含 `curl` 自身开销）。
+
+### 测试
+
+```bash
+javac -encoding UTF-8 -d /tmp/eb_test \
+  src/dev/editbridge/MiniJson.java src/dev/editbridge/BlenderDetector.java \
+  test/dev/editbridge/BlenderDetectorTest.java
+java -cp /tmp/eb_test dev.editbridge.BlenderDetectorTest
+```
+
+假 `.app` 全造在系统临时目录，跑完自动删，不碰真实的 `/Applications`。覆盖：未安装、已安装、自定义路径、缺可执行文件、版本读不出、路径无权限、`PATH` 软链、x86_64 / universal 架构、坏候选不压过好候选，共 32 项断言。
+
+### 下一阶段需要什么
+
+1. **进程与通道**：Blender 默认不开监听端口，得靠它自带的 Python 或 Blender MCP 插件开一个本地 socket。
+2. **握手**：先探通、再谈能力，不能假设对方接口长什么样。
+3. **只读场景**：对象、材质、当前文件路径。
+4. **写入**：按项目一贯规则，新建和改动都要弹确认窗。
+
+维护者的机器上没装 Blender，所以第 1 步之后同样需要在真实装了 Blender 的机器上验证。
