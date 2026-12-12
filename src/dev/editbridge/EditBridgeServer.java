@@ -239,6 +239,12 @@ public final class EditBridgeServer {
                     return;
                 }
 
+                // BLENDER-001：只检测，不连接。没有装也返回 200 + NOT_FOUND，不让调用方拿到异常
+                if (path.equals("/blender/status")) {
+                    send(ex, 200, BlenderDetector.json(query(ex).getOrDefault("path", "")));
+                    return;
+                }
+
                 if (path.equals("/context")) {
                     Map<String, String> q = query(ex);
                     Project project = EditBridgeFileOps.findProject(q.getOrDefault("project", ""));
@@ -462,6 +468,7 @@ public final class EditBridgeServer {
                 + "<pre style='background:#1b1b1b;padding:16px;border-radius:8px;overflow:auto'>"
                 + "GET  /ping\n"
                 + "GET  /projects\n"
+                + "GET  /blender/status        检测本机 Blender（只检测，不连接）\n"
                 + "GET  /tree?depth=2\n"
                 + "GET  /read?path=src/main.cpp\n"
                 + "POST /write    {\"path\":\"src/main.cpp\",\"content\":\"...\"}   仅用于新建文件\n"
