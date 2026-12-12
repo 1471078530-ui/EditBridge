@@ -65,6 +65,7 @@ The API is plain HTTP plus JSON. Batch file generation or batch edits from shell
 | Read context | `/context` returns the current file, your selection, recent changes and the directory tree in one call |
 | Read a file | Whole file, or a line range with line numbers |
 | Create a directory, open a file | `/mkdir`, `/open` |
+| Generate in Blender | `/blender/exec` forwards modelling commands to the Blender add-on. Parts appear one at a time in the 3D viewport; a small badge shows amber while building and turns blue when done, and the editor shows the same progress card |
 
 ---
 
@@ -122,8 +123,9 @@ Stating the boundaries is more useful than listing strengths:
 
 ## Current status
 
-- Version: 0.1.0
+- Version: 0.1.7
 - Target: CLion 2026.2 (build CL-262), macOS
+- Blender, end to end on macOS 26.3 + Blender 4.5.17: 16 commands built a robot and rendered it in 23 s at 56 MB peak memory. The add-on is pure Python (standard library only), loopback-only, token-checked, whitelist-only
 - Verified: new-file gate (allow / refuse / trust window), reveal animation, `/edit` precise replacement (unique match, not found, multiple matches, replace-all), `/write` whole-file rewrite rejection, `/context`, tree pruning, dialog rise animation (about 19ms per frame)
 
 Known limitations:
@@ -131,3 +133,4 @@ Known limitations:
 - The dialog has no outer drop shadow (per-pixel transparency does not work with macOS + this JBR, and leaving a margin always shows a rectangle; the window is clipped to rounded corners instead)
 - Only tested on macOS with CLion 2026.2
 - Content preview and multi-file selection in the dialog are not implemented
+- Blender: the add-on carries Windows and Linux font paths and no platform-specific calls, but only macOS has actually been run; there is no real-time two-way sync and no auto-reconnect
