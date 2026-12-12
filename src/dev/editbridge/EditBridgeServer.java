@@ -251,6 +251,76 @@ public final class EditBridgeServer {
                     return;
                 }
 
+                if (path.equals("/blender/ping")) {
+                    if (!"GET".equalsIgnoreCase(method)) {
+                        ex.getResponseHeaders().set("Allow", "GET");
+                        send(ex, 405, "{\"ok\":false,\"error\":\"/blender/ping 只接受 GET\"}");
+                        return;
+                    }
+                    send(ex, 200, BlenderBridge.get("/ping", 3));
+                    return;
+                }
+
+                // 把建模命令转给 Blender。浮层在这里出现，人在 IDE 里也能看到进度。
+                if (path.equals("/blender/exec")) {
+                    if (!"POST".equalsIgnoreCase(method)) {
+                        ex.getResponseHeaders().set("Allow", "POST");
+                        send(ex, 405, "{\"ok\":false,\"error\":\"/blender/exec 只接受 POST\"}");
+                        return;
+                    }
+                    String raw = body(ex);
+                    Map<?, ?> b;
+                    try {
+                        Object parsed = MiniJson.parse(raw);
+                        if (!(parsed instanceof Map)) {
+                            throw new IllegalArgumentException("不是对象");
+                        }
+                        b = (Map<?, ?>) parsed;
+                    } catch (Throwable t) {
+                        send(ex, 400, "{\"ok\":false,\"error\":\"请求体不是合法 JSON 对象\"}");
+                        return;
+                    }
+                    String cmd = MiniJson.str(b, "cmd", "");
+                    boolean last = MiniJson.bool(b, "final", false);
+                    Project project = EditBridgeFileOps.findProject(MiniJson.str(b, "project", ""));
+
+                    // 浮层要在 UI 线程建，但请求线程不能等太久；先挂上去再转发
+                    final java.util.concurrent.atomic.AtomicReference<EditBridgeOverlay> ref =
+                            new java.util.concurrent.atomic.AtomicReference<>();
+                    if (project != null) {
+                        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(() -> {
+                            try {
+                                com.intellij.openapi.editor.Editor editor =
+                                        com.intellij.openapi.fileEditor.FileEditorManager
+                                                .getInstance(project).getSelectedTextEditor();
+                                ref.set(EditBridgeOverlay.show(editor, "AI 正在生成 3D 模型",
+                                        cmd + " · " + project.getName()));
+                            } catch (Throwable ignored) {
+                            }
+                        });
+                        try {
+                            Thread.sleep(250);
+                        } catch (InterruptedException ignored) {
+                        }
+                    }
+
+                    log("转发 Blender 命令 " + cmd);
+                    String resp = BlenderBridge.post("/exec", raw, 200);
+                    final boolean ok = resp != null && resp.contains("\"ok\": true");
+                    EditBridgeOverlay ov = ref.get();
+                    if (ov != null) {
+                        com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(() -> {
+                            if (last) {
+                                ov.finish(ok ? "生成完成" : "生成失败");
+                            } else {
+                                ov.setProgress(0.55);
+                            }
+                        });
+                    }
+                    send(ex, 200, resp == null ? "{\"ok\":false,\"error\":\"空响应\"}" : resp);
+                    return;
+                }
+
                 if (path.equals("/context")) {
                     Map<String, String> q = query(ex);
                     Project project = EditBridgeFileOps.findProject(q.getOrDefault("project", ""));
@@ -475,6 +545,8 @@ public final class EditBridgeServer {
                 + "GET  /ping\n"
                 + "GET  /projects\n"
                 + "GET  /blender/status        检测本机 Blender（只检测，不连接）\n"
+                + "GET  /blender/ping          看 Blender 插件是否在跑\n"
+                + "POST /blender/exec          把建模命令转发给 Blender\n"
                 + "GET  /tree?depth=2\n"
                 + "GET  /read?path=src/main.cpp\n"
                 + "POST /write    {\"path\":\"src/main.cpp\",\"content\":\"...\"}   仅用于新建文件\n"
