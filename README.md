@@ -1,6 +1,12 @@
 # EditBridge 使用说明
 
-版本 0.1.1 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖 · macOS / Windows / Linux
+版本 0.1.5 · 适配 CLion 2026.2（build CL-262）· 无第三方依赖 · macOS / Windows / Linux
+
+> **项目状态：开发中。** 0.1.5 新增浏览器扩展（网页 AI → 本地 CLion）。0.1.6 正在做「改已有文件」。
+> 路线图与边界写在 [PROJECT_STATUS.md](PROJECT_STATUS.md)（中英双语）。
+>
+> **Status: active.** 0.1.5 adds the browser extension (web AI → local CLion); 0.1.6 is "edit existing files".
+> Roadmap and boundaries: [PROJECT_STATUS.md](PROJECT_STATUS.md) (Chinese + English).
 
 EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只监听本机回环地址**的 HTTP 服务，
 任何 AI 只要把代码交过来，文件就真实写进你的项目，CLion 立刻刷新项目树并在编辑器里打开——
@@ -14,7 +20,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 1. CLion → `Settings`（macOS 快捷键 ⌘,；Windows / Linux 是 `Ctrl+Alt+S`）→ `Plugins`
 2. 右上角齿轮 `⚙` → `Install Plugin from Disk…`
-3. 选 `editbridge-plugin-0.1.4.zip`
+3. 选 `editbridge-plugin-0.1.5.zip`
 4. 重启 CLion
 
 安装目录（装错版本时可以去这里手动清）：
@@ -48,7 +54,7 @@ EditBridge 是一个装在 CLion 里的插件。它在 IDE 内部开一个**只�
 
 ```bash
 curl http://127.0.0.1:7788/ping
-# {"ok":true,"name":"EditBridge","version":"0.1.4","port":7788,"projects":["你的项目名"]}
+# {"ok":true,"name":"EditBridge","version":"0.1.5","port":7788,"projects":["你的项目名"]}
 ```
 
 服务会跟着项目自动启动，不需要手动点按钮。端口被占用时会自动往后试，最多试 10 个（7788→7797）。
@@ -132,6 +138,18 @@ int main() { return 0; }
 四种都没有的话，会弹一个小输入框让你手填，预填的是按语言猜出来的名字（比如 `src/snippet.cpp`）；不想写就点 Cancel，这段代码不会被写进任何地方。插件**永远不自己编一个文件名乱写**。
 
 普通聊天文字、日志、图片、网址一律忽略，所以复制别的东西不会乱弹窗。同一段内容只处理一次。手机上的 AI App 不行——剪贴板不在这台电脑上。
+
+### 用法 A++：浏览器扩展（不用复制，点一下就送进来）
+
+剪贴板监听还得你按一下「复制代码」。浏览器扩展把这一下也省了：代码块右下角多一个 **Send to IDE**，点它，代码直接进 IDE，然后照旧弹确认框。
+
+1. `chrome://extensions` → 打开「开发者模式」→「加载未打包的扩展程序」→ 选 `editbridge-extension` 目录
+2. 扩展设置页里粘上 IDE 的「访问令牌」，点「测试连接」
+3. 之后在 ChatGPT / Claude / DeepSeek 里点按钮就行
+
+这条路和剪贴板不是二选一：扩展没装、或者某个站点改了版，剪贴板监听照样兜底。
+
+具体装法和安全边界见 `editbridge-extension/README.md`。
 
 ### 用法 B：让 AI 直接调接口（不复制代码）
 
@@ -248,7 +266,7 @@ macOS 上弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过�
 | 逐字展开动画 | 开 | 关掉就一次性显示 |
 | 新建文件要弹窗确认 | 开 | 强烈建议保持开启 |
 | 允许在面板里整文件覆盖已有文件 | 关 | 只影响面板手动操作，**接口永远禁止覆盖** |
-| 要求携带访问令牌 | 关 | 开启后请求要带 `X-EditBridge-Token` 头或 `?token=` |
+| 要求携带访问令牌 | 关 | 开启后请求要带 `X-EditBridge-Token` 头或 `?token=`；浏览器扩展的请求始终强制校验 |
 | 允许写入项目目录以外的路径 | 关 | 开启后可以用绝对路径写到任意位置，慎用 |
 | 用系统原生确认框 | macOS 关、其它开 | 关掉就用自绘卡片；Windows / Linux 上建议保持开启 |
 | 监听剪贴板 | 关 | 网页版 AI 复制代码块后自动写入项目，仍会弹确认框 |
@@ -271,6 +289,7 @@ macOS 上弹窗从屏幕底部中央缓缓升起，落位时雾气散开，过�
 | 写入报 409 | 这是规则拦截：新建用 `/write`，改已有用 `/edit`，追加用 `/append` |
 | 文件写了但项目树没刷新 | `File → Reload All from Disk`，或等一秒（VFS 刷新是异步的） |
 | 弹窗没出现但文件也没写 | 看日志里是否有「用户拒绝创建」——弹窗异常会按拒绝处理 |
+| 扩展按钮点了没反应 | `chrome://extensions` 看扩展是否启用；设置页「测试连接」看是否连得上；令牌不对会提示 |
 | 想看详细日志 | macOS：`~/Library/Logs/JetBrains/CLion2026.2/idea.log`；Windows：`%LOCALAPPDATA%\JetBrains\CLion2026.2\log\idea.log`。搜 `dev.editbridge` |
 
 ---
@@ -310,7 +329,7 @@ rm -f  ~/.local/share/JetBrains/CLion2026.2/options/editbridge.xml
 ```
 
 它会用 CLion 自带的 JBR（`/Applications/CLion.app/Contents/jbr/Contents/Home`）和 430 多个平台 jar 直接编译，
-不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.4.zip`。
+不需要 Gradle、不需要联网、不需要下 IDE SDK，几秒出包，产物是 `editbridge-plugin-0.1.5.zip`。
 
 `build.sh` 是 bash 脚本，写死了 macOS 下的 CLion 路径。**Windows 上用 Git Bash 或 WSL 跑，得先把脚本里
 `/Applications/CLion*.app` 那几行改成 `C:/Program Files/JetBrains/CLion 2026.2` 这类路径**；如果你不打算改代码，
@@ -330,17 +349,19 @@ Windows 对应位置是 `%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`。
 | 文件 | 作用 |
 |---|---|
 | `EditBridgeStartup.java` | 项目打开时后台拉起服务（实现 `ProjectActivity`） |
-| `EditBridgeServer.java` | HTTP 服务与全部路由，只绑回环地址，4 线程池 |
+| `EditBridgeServer.java` | HTTP 服务与全部路由，只绑回环地址，4 线程池；也负责扩展来源的 CORS 与令牌校验 |
 | `EditBridgeContext.java` | 组装 `/context`：当前文件、选区、最近改动、行读取、打开文件 |
 | `EditBridgeFileOps.java` | 真正动文件：路径解析、写入、追加、片段替换、目录树、逐字动画 |
 | `EditBridgeGuard.java` | 新建文件闸门 + 10 分钟免问窗口 |
 | `EditBridgeConfirmDialog.java` | 苹果风确认弹窗（无边框、圆角裁切、升起动效） |
 | `EditBridgeOverlay.java` | 编辑器中央的毛玻璃进度卡片 |
-| `EditBridgeParser.java` | 解析两种文件块格式 + 生成给 AI 的提示词 |
+| `EditBridgeParser.java` | 解析文件块格式 + 生成给 AI 的提示词 |
 | `EditBridgePanel.java` | 工具窗口面板 |
 | `EditBridgeToolWindowFactory.java` | 把面板挂到 IDE 右侧 |
 | `EditBridgeSettings.java` / `EditBridgeSettingsPage.java` | 配置持久化与设置页 |
 | `MiniJson.java` | 自带的迷你 JSON 解析器，零依赖 |
+
+浏览器扩展是单独的模块（`editbridge-extension/`），不参与上面的 Java 编译，改它只需在 `chrome://extensions` 里点刷新。
 
 ### 改的地方在哪
 
@@ -352,5 +373,7 @@ Windows 对应位置是 `%APPDATA%\JetBrains\CLion2026.2\plugins\editbridge`。
 | 给 AI 的规则 | `EditBridgeParser.aiPrompt()`（现在 8 条） |
 | 免问窗口时长 | `EditBridgeGuard.java` 的 `TRUST_MS` |
 | 新增接口 | `EditBridgeServer.java` 的 `RootHandler.handle()` |
+| 扩展支持新站点 | `editbridge-extension/manifest.json` 的 `matches` + `content.js` 的选择器 |
+| CORS / 令牌策略 | `EditBridgeServer.java` 的 `prepareCors()` / `checkToken()` |
 
 想了解这些设计为什么这么做（包括卡顿、透明窗口、投影这些平台坑怎么解决的），看同目录的 `更新日志.md`。
